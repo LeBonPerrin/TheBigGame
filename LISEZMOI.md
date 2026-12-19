@@ -36,7 +36,7 @@ En bas de l'écran d'accueil, ce bouton ouvre l'éditeur. Tout y est enregistré
 - **Questions** : type (choix, écrit, buzzer, estimation), média (musique, émojis, image), réponses, temps.
 - **Musique** : 🔎 cherche un morceau sur Spotify, ▶ écoute, −5 s / +5 s, ou « 📍 Départ = maintenant » pendant l'écoute pour fixer le timecode.
 - **🪄 Générateur** : choisis un style (une trentaine, films compris), une époque et un nombre, et il crée les questions automatiquement, avec les mauvaises réponses.
-- **Image zoomée** : choisis ta photo, puis clique dessus pour fixer le point de départ du zoom.
+- **Images** : choisis ta photo et l'effet. « Pixelisé → net » : l'image part en gros pixels et devient nette pendant le chrono. « Zoomé → dézoom » : clique sur l'image pour fixer le point de départ. Combine avec « Buzzer » (réponse à voix haute) ou « Réponse écrite ».
 - **💾 Exporter une sauvegarde** : fais-le régulièrement ! Le contenu vit dans le navigateur du PC. Si tu changes de PC ou de navigateur, importe ta sauvegarde.
 
 ## 3 bis. (Avancé) Le contenu par défaut : contenu.js
@@ -48,6 +48,7 @@ Tout se règle dans ce fichier : manches, questions, réponses, timecodes, thèm
 - Les points : 1000 au maximum par question, moins si on répond lentement. En estimation, le plus proche gagne et la réponse exacte donne un bonus. En finale, tous les points sont ×2.
 
 ## 4. La voix de l'animateur
+- Par défaut, la **voix off est coupée** (tu animes à l'oral). Pour la réactiver : Paramètres › Voix de l'animateur › décoche « Couper complètement la voix off ».
 - Par défaut, c'est la synthèse vocale du navigateur qui lit l'accueil, l'intro de chaque manche, les questions sans musique et la conclusion. Les textes se trouvent dans contenu.js (`accueil`, `intro`, `conclusion`).
 - **Utilise Microsoft Edge sur le PC** : il propose des voix françaises « Natural » beaucoup plus chaleureuses (par exemple Henri ou Rémy). Le bouton « 🗣️ Tester la voix » te dit quelle voix est utilisée, et tu peux en forcer une avec `voix: { nom: "Henri" }`.
 - Pour une vraie voix d'animateur : enregistre-toi (ou un pote à la voix grave 😉), ou génère les intros avec un service de voix de synthèse en choisissant une voix chaleureuse de leur catalogue. Mets ensuite les MP3 dans `audio/` et ajoute `introAudio: "audio/intro-manche1.mp3"` à chaque manche.

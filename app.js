@@ -17,7 +17,7 @@ function appliquerContenu(cfg, manches) {
   }, cfg || {});
   CFG.points = Object.assign({ choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 }, (cfg && cfg.points) || {});
   if (cfg && cfg.pointsMax && !(cfg.points && cfg.points.choix)) CFG.points.choix = CFG.points.ecrit = CFG.points.estimation = cfg.pointsMax;
-  CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true }, (cfg && cfg.voix) || {});
+  CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true, coupee: false }, (cfg && cfg.voix) || {});
   MANCHES = manches || [];
 }
 appliquerContenu(window.CONFIG, window.MANCHES);
@@ -212,6 +212,7 @@ const VOIX = {
   stop() { this.jeton++; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { this.audio.pause(); this.audio = null; } },
   speak(text, fichier, ensuite, forcer) {
     const fin = ensuite || (() => { });
+    if (CFG.voix.coupee && !forcer) { fin(); return; }
     fichier = mediaUrl(fichier);
     if (fichier) {
       try { const a = new Audio(fichier); this.audio = a; a.onended = fin; a.onerror = fin; a.play().catch(fin); } catch (e) { fin(); }
@@ -440,10 +441,13 @@ function libelleSuivant() {
   }
 }
 
+function jouerAudio(f, fin = () => { }) {
+  try { const a = new Audio(mediaUrl(f)); VOIX.audio = a; a.onended = fin; a.onerror = fin; a.play().catch(fin); } catch (e) { fin(); }
+}
 function etapeJingle(m) {
   return fin => {
     const f = (m && m.jingleAudio) || CFG.jingleAudio;
-    if (f) VOIX.speak(null, f, fin);
+    if (f) jouerAudio(f, fin);
     else if (CFG.jingle !== false) { SFX.jingle(); setTimeout(fin, 2300); }
     else { SFX.gong(); setTimeout(fin, 600); }
   };
@@ -541,6 +545,7 @@ function reveler(buzzWinner) {
     if (ok[pid]) { st.bonnes++; if (st.rapide == null || a.ms < st.rapide) st.rapide = a.ms; }
     if (it.mode === 'estimation') { const d = Math.abs(Number(a.v) - Number(it.reponse)); const ecart = d / Math.max(1, Math.abs(Number(it.reponse))); if (!st.pire || ecart > st.pire.ecart) st.pire = { ecart, v: a.v, rep: texteReponse(it) }; }
   }
+  if (it.mode !== 'buzzer') for (const p of connectes()) if (!S.answers[p.id]) statsDe(p.id).rate++;
   if (buzzWinner) { const st = statsDe(buzzWinner); st.bonnes++; st.buzzBons++; if (S.buzzMs && (st.rapide == null || S.buzzMs < st.rapide)) st.rapide = S.buzzMs; }
   for (const p of joueurs()) { const st = statsDe(p.id); st.serieMax = Math.max(st.serieMax, p.streak || 0); }
   const dist = it.mode === 'choix' ? it.choix.map((_, i) => Object.values(S.answers).filter(a => a.v === i).length) : null;
@@ -552,25 +557,82 @@ function reveler(buzzWinner) {
   if (it.musique) setTimeout(() => MUSIC.resume(9000), 400);
   broadcast();
 }
-function statsDe(pid) { return S.stats[pid] || (S.stats[pid] = { n: 0, ms: 0, bonnes: 0, rapide: null, buzzFaux: 0, buzzBons: 0, serieMax: 0, pire: null }); }
+function statsDe(pid) { return S.stats[pid] || (S.stats[pid] = { n: 0, ms: 0, bonnes: 0, rapide: null, buzzFaux: 0, buzzBons: 0, serieMax: 0, pire: null, rate: 0 }); }
 const nomDe = pid => (S.players[pid] || {}).name || '?';
 const sec = ms => (ms / 1000).toFixed(1).replace('.', ',');
+const PIQUES = {
+  flash: [
+    '{n} a répondu en {t} s. Des doigts en fibre optique.',
+    '{t} s pour {n}… On demande un contrôle antidopage.',
+    '{n} a répondu avant même la fin de la question. Suspect.',
+    '{n} : {t} s. Plus rapide qu\'un vu sans réponse.'],
+  sniper: [
+    '{n} : {x} bonnes réponses. Ça vise la tête, ça rate jamais.',
+    '{n} enchaîne les bonnes réponses comme des freestyles en loop.',
+    '{x} bonnes réponses pour {n}. Le reste du groupe prend des notes.',
+    '{n} : {x} sur le compteur. Calme-toi, c\'est un anniversaire.'],
+  feu: [
+    '{n} : {x} d\'affilée. Quelqu\'un appelle les pompiers ?',
+    '{x} de suite pour {n}. Le mode « tête d\'affiche » est activé.',
+    '{n} est chaud bouillant : {x} bonnes réponses à la suite.'],
+  kamikaze: [
+    '{n} : {x} buzz raté{s}. Le buzzer a porté plainte.',
+    '{n} buzze d\'abord, réfléchit jamais. {x} raté{s}.',
+    'Confiance en soi : 100 %. Réponses justes : 0 %. Signé {n} ({x} buzz raté{s}).',
+    '{n} a buzzé {x} fois dans le vide. Respect pour l\'audace.'],
+  tortue: [
+    '{n} : {t} s en moyenne. Il répond en 3G dans un tunnel.',
+    '{t} s de moyenne pour {n}. Il relit la question au ralenti.',
+    '{n} prend son temps : {t} s par réponse. Tranquille, c\'est pas un sprint.',
+    'On attend toujours une réponse de {n}… ({t} s de moyenne)'],
+  acote: [
+    '{n} a dit {v}. Réponse : {r}. Le GPS a lâché.',
+    '{n} : {v} au lieu de {r}. Même en arrondissant, non.',
+    '{v} ?! {n}, la réponse c\'était {r}. Grosse pensée.'],
+  touriste: [
+    '{n} n\'a pas répondu à {x} question{s}. Venu pour l\'apéro.',
+    '{x} question{s} sans réponse pour {n}. Le téléphone est en mode avion ?',
+    '{n} : {x} réponse{s} dans le vent. Spectateur VIP.'],
+  lanterne: [
+    '{n} ferme la marche. Le podium, c\'est de l\'autre côté.',
+    '{n} est dernier, mais dernier avec style.',
+    '{n} en bas du classement. On appelle ça une stratégie de remontada.',
+    'Dernier : {n}. Pas grave, l\'important c\'est le gâteau.'],
+  remontada: [
+    '{n} : +{x} sur la manche. La remontada est en cours.',
+    '+{x} pour {n} sur cette manche. Ça sent le hold-up.',
+    '{n} a pris {x} points en une manche. Les autres, réveillez-vous.']
+};
+function pique(cle, vars) {
+  const L = PIQUES[cle], t = L[Math.floor(Math.random() * L.length)];
+  return t.replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
+}
 function calculerTrophees() {
   const E = Object.entries(S.stats).filter(([pid]) => S.players[pid]);
   const max = (f, filtre = () => true) => { let best = null; for (const [pid, st] of E) { if (!filtre(st)) continue; const v = f(st); if (v != null && (best == null || v > best.v)) best = { pid, v, st }; } return best; };
-  const T = [];
+  const T = [], pl = x => x > 1 ? 's' : '';
   const flash = max(st => st.rapide == null ? null : -st.rapide);
-  if (flash) T.push({ e: '⚡', t: 'Flash', d: `${nomDe(flash.pid)} — bonne réponse en ${sec(-flash.v)} s`, p: `Mention spéciale à ${nomDe(flash.pid)}, plus rapide que l'éclair !` });
-  const sniper = max(st => st.bonnes, st => st.bonnes > 0);
-  if (sniper) T.push({ e: '🎯', t: 'Sniper', d: `${nomDe(sniper.pid)} — ${sniper.v} bonne${sniper.v > 1 ? 's' : ''} réponse${sniper.v > 1 ? 's' : ''}`, p: `${nomDe(sniper.pid)} ne rate presque jamais sa cible.` });
+  if (flash) T.push({ e: '⚡', t: 'Flash', d: pique('flash', { n: nomDe(flash.pid), t: sec(-flash.v) }) });
+  const sniper = max(st => st.bonnes, st => st.bonnes > 1);
+  if (sniper) T.push({ e: '🎯', t: 'Sniper', d: pique('sniper', { n: nomDe(sniper.pid), x: sniper.v }) });
   const feu = max(st => st.serieMax, st => st.serieMax >= 3);
-  if (feu) T.push({ e: '🔥', t: 'En feu', d: `${nomDe(feu.pid)} — ${feu.v} bonnes réponses d'affilée`, p: `Attention, ${nomDe(feu.pid)} est en feu !` });
+  if (feu) T.push({ e: '🔥', t: 'En feu', d: pique('feu', { n: nomDe(feu.pid), x: feu.v }) });
   const kami = max(st => st.buzzFaux, st => st.buzzFaux >= 1);
-  if (kami) T.push({ e: '💥', t: 'Kamikaze du buzzer', d: `${nomDe(kami.pid)} — ${kami.v} buzz raté${kami.v > 1 ? 's' : ''}`, p: `${nomDe(kami.pid)} buzze d'abord, réfléchit ensuite.` });
+  if (kami) T.push({ e: '💥', t: 'Kamikaze du buzzer', d: pique('kamikaze', { n: nomDe(kami.pid), x: kami.v, s: pl(kami.v) }) });
   const tortue = max(st => st.ms / st.n, st => st.n >= 2);
-  if (tortue && E.length > 1) T.push({ e: '🐢', t: 'La tortue', d: `${nomDe(tortue.pid)} — ${sec(tortue.v)} s en moyenne pour répondre`, p: `${nomDe(tortue.pid)} prend son temps… beaucoup de temps.` });
+  if (tortue && E.length > 1) T.push({ e: '🐢', t: 'La tortue', d: pique('tortue', { n: nomDe(tortue.pid), t: sec(tortue.v) }) });
   const cote = max(st => st.pire ? st.pire.ecart : null, st => st.pire && st.pire.ecart > 0.15);
-  if (cote) T.push({ e: '🙈', t: 'Complètement à côté', d: `${nomDe(cote.pid)} — a répondu ${cote.st.pire.v} (réponse : ${cote.st.pire.rep})`, p: `Petite pensée pour ${nomDe(cote.pid)}, complètement à côté sur l'estimation.` });
+  if (cote) T.push({ e: '🙈', t: 'Complètement à côté', d: pique('acote', { n: nomDe(cote.pid), v: cote.st.pire.v, r: cote.st.pire.rep }) });
+  const tour = max(st => st.rate, st => st.rate >= 2);
+  if (tour) T.push({ e: '😴', t: 'Le touriste', d: pique('touriste', { n: nomDe(tour.pid), x: tour.v, s: pl(tour.v) }) });
+  const c = classement();
+  if (c.length >= 3) T.push({ e: '🏮', t: 'Lanterne rouge', d: pique('lanterne', { n: c[c.length - 1].name }) });
+  if (S.phase !== 'fin' && c.length >= 3) {
+    let best = null; for (const p of c.slice(1)) { const d = p.score - (S.mancheStart[p.id] ?? 0); if (d > 0 && (!best || d > best.d)) best = { p, d }; }
+    const leaderDelta = c[0].score - (S.mancheStart[c[0].id] ?? 0);
+    if (best && best.d > leaderDelta) T.push({ e: '📈', t: 'Remontada', d: pique('remontada', { n: best.p.name, x: best.d }) });
+  }
+  for (const t of T) t.p = t.d;
   return T;
 }
 function afficherScores() {
@@ -639,7 +701,7 @@ function commande(cmd, arg) {
     }
     case 'etoilemoins': if (S.answers[arg] && S.answers[arg].etoiles) { S.answers[arg].etoiles--; broadcast(); } return;
     case 'toggle': if (S.answers[arg]) { S.answers[arg].ok = !S.answers[arg].ok; broadcast(); } return;
-    case 'sfx': if (['jingle', 'roulement', 'applaudissements', 'trombone', 'klaxon', 'tada', 'buzz'].includes(arg)) { if (arg === 'jingle' && CFG.jingleAudio) VOIX.speak(null, CFG.jingleAudio); else SFX[arg](); } return;
+    case 'sfx': if (['jingle', 'roulement', 'applaudissements', 'trombone', 'klaxon', 'tada', 'buzz'].includes(arg)) { if (arg === 'jingle' && CFG.jingleAudio) jouerAudio(CFG.jingleAudio); else SFX[arg](); } return;
     case 'test': modeTest(!S.test); return;
     case 'pause': MUSIC.pause(); return;
     case 'play': MUSIC.cur ? MUSIC.resume(15000) : (it && it.musique && MUSIC.start(it.musique)); return;
@@ -741,7 +803,7 @@ function vueJoueur(pid) {
   const v = {
     t: 'state', phase: S.phase, titre: CFG.titre, theme: S.phase === 'fin' || !m ? 'fete' : m.theme,
     manche: m && { n: S.mi + 1, titre: m.titre, sousTitre: m.sousTitre || '', x: m.multiplicateur || 1 },
-    item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '' },
+    item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '', musique: !!it.musique },
     remaining: S.phase === 'question' && S.deadline ? S.deadline - Date.now() : null, total: S.T * 1000,
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
@@ -812,6 +874,7 @@ function boucleHote() {
     if (sec <= 5 && sec > 0 && sec !== S.lastTick) { S.lastTick = sec; SFX.tick(); }
     if (rem <= 0) finQuestion();
   }
+  if (S.phase === 'question') dessinerPixel();
   if (S.phase === 'compte') {
     const n = Math.ceil((S.compteFin - now) / 1000), el = $('#ccount');
     if (n !== S.dernierBip && n > 0) { S.dernierBip = n; SFX.tone(n === 1 ? 880 : 660, .18, 'square', .1); if (el) { el.textContent = n; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }
@@ -923,10 +986,30 @@ function htmlHote() {
   }
   return '';
 }
+function effetImage(it) { return it.effet || (it.zoom ? 'zoom' : 'aucun'); }
+// temps écoulé « utile » (gelé pendant un buzz)
+function ecoule() { return S.phase === 'question' && S.deadline ? S.T * 1000 - (S.deadline - Date.now()) : S.phase === 'buzz' ? S.T * 1000 - S.remaining : 0; }
+function dessinerPixel() {
+  const c = $('#pixcanvas'); if (!c) return;
+  const img = c._img; if (!img || !img.complete || !img.naturalWidth) return;
+  const it = item(); if (!it) return;
+  const k = Math.min(1, Math.max(0, ecoule() / (S.T * 1000 * 0.85)));
+  const dep = it.pixelDepart || 8, fin = 260;
+  const n = k >= 1 ? 0 : Math.max(dep, Math.round(dep * Math.pow(fin / dep, k)));
+  if (c._n === n) return; c._n = n;
+  const W = c.width, H = c.height, x = c.getContext('2d');
+  x.imageSmoothingEnabled = false; x.clearRect(0, 0, W, H);
+  if (!n) { x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, W, H); return; }
+  const w = n, h = Math.max(1, Math.round(n * H / W));
+  const t = c._tmp || (c._tmp = document.createElement('canvas')); t.width = w; t.height = h;
+  const tx = t.getContext('2d'); tx.imageSmoothingEnabled = true; tx.drawImage(img, 0, 0, w, h);
+  x.drawImage(t, 0, 0, w, h, 0, 0, W, H);
+}
 function htmlMedia(it) {
+  if (it.image && effetImage(it) === 'pixel') return `<div class="zoomwrap pixwrap"><canvas id="pixcanvas" width="900" height="900"></canvas></div>`;
   if (it.image) {
-    const el = (Date.now() - S.startedAt) / 1000;
-    const st = it.zoom ? `transform-origin:${it.zoomX || '50%'} ${it.zoomY || '50%'};--z:${it.zoomDepart || 6};animation:dezoom ${S.T}s cubic-bezier(.2,.6,.3,1) forwards;animation-delay:-${el.toFixed(2)}s` : '';
+    const el = ecoule() / 1000;
+    const st = effetImage(it) === 'zoom' ? `transform-origin:${it.zoomX || '50%'} ${it.zoomY || '50%'};--z:${it.zoomDepart || 6};animation:dezoom ${S.T}s cubic-bezier(.2,.6,.3,1) forwards;animation-delay:-${el.toFixed(2)}s` : '';
     return `<div class="zoomwrap"><img src="${esc(mediaUrl(it.image))}" alt="" style="${st}"></div>`;
   }
   if (it.emoji) return `<div class="emoji">${esc(it.emoji)}</div>`;
@@ -942,7 +1025,7 @@ function htmlChoix(it, rev) {
 }
 function htmlConsigne(it) {
   if (it.mode === 'choix') return htmlChoix(it, false);
-  if (it.mode === 'ecrit') return `<div class="consigne">✍️ Tapez l'artiste ou le titre sur votre téléphone</div>`;
+  if (it.mode === 'ecrit') return `<div class="consigne">✍️ ${it.musique ? 'Tapez l\'artiste ou le titre' : 'Tapez votre réponse'} sur votre téléphone</div>`;
   if (it.mode === 'estimation') return `<div class="consigne">🔢 Donnez votre estimation${it.unite ? ' (en ' + esc(it.unite) + ')' : ''}</div>`;
   if (it.mode === 'merite') return `<div class="consigne">💡 Lâchez-vous ! La réponse la plus drôle ou la plus créative gagne des ⭐</div>`;
   if (it.mode === 'buzzer') return `<div class="consigne buzzc">🔴 Buzzez dès que vous savez !</div>
@@ -964,6 +1047,7 @@ function htmlReveal(m, it) {
       <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}</div>
       <h2 class="q-text small">${esc(it.question)}</h2>
       ${it.musique ? `<div class="track">🎵 <b>${esc(it.musique.artiste)}</b> — ${esc(it.musique.titre)}</div>` : ''}
+      ${it.image ? `<div class="reveal-img"><img src="${esc(mediaUrl(it.image))}" alt=""></div>` : ''}
       ${corps}
       <div class="gains">${gains.map(([pid, g], i) => `<div class="gain" style="--c:${(S.players[pid] || {}).color};--i:${i}">${esc((S.players[pid] || {}).name)} <b>+${g}</b></div>`).join('') || '<div class="muted">Aucun point sur cette question</div>'}</div>
     </div>`;
@@ -994,6 +1078,8 @@ function htmlPodium() {
   </div>`;
 }
 function apresRenduHote() {
+  const pc = $('#pixcanvas');
+  if (pc) { const it = item(), img = new Image(); pc._img = img; img.onload = () => { const r = img.naturalHeight / img.naturalWidth; pc.height = Math.round(pc.width * r); pc._n = null; dessinerPixel(); }; img.src = mediaUrl(it.image); }
   document.querySelectorAll('.sc[data-from]').forEach(el => {
     const from = +el.dataset.from, to = +el.dataset.to; if (from === to) return;
     const t0 = performance.now(), D = 1600;
@@ -1254,7 +1340,7 @@ function htmlJoueur(V) {
       if (C.answered) return `${top}${timer}<div class="ph-center"><div class="ph-big spin">⏳</div><h2>Réponse envoyée !</h2><p class="muted">On attend les autres…</p></div>`;
       if (it.mode === 'choix') return `${top}${timer}<p class="ph-q">${esc(it.question)}</p><div class="ph-choix n${it.choix.length}">${it.choix.map((c, i) => `<button class="ch c${i}" data-j="choix" data-v="${i}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span></button>`).join('')}</div>`;
       return `${top}${timer}<div class="ph-center"><p class="ph-q">${esc(it.question)}</p>
-        ${it.mode === 'merite' ? `<textarea id="rep" rows="3" maxlength="140" placeholder="Ta réponse la plus créative 😏"></textarea>` : `<input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : 'placeholder="Artiste ou titre"'} autocomplete="off" maxlength="80">`}
+        ${it.mode === 'merite' ? `<textarea id="rep" rows="3" maxlength="140" placeholder="Ta réponse la plus créative 😏"></textarea>` : `<input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : `placeholder="${it.musique ? 'Artiste ou titre' : 'Ta réponse'}"`} autocomplete="off" maxlength="80">`}
         <button class="b-next" data-j="texte">Envoyer</button></div>`;
     case 'buzz':
       if (V.buzz.me) return `<div class="ph-center ph-alerte"><div class="ph-num">À TOI !</div><h1>Réponds à voix haute</h1><div class="buzz-count" id="bcount">5</div></div>`;

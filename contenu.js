@@ -17,6 +17,7 @@
 //             sans Spotify : fichier: "audio/mon-extrait.mp3"
 //   emoji   : "🐯👁️"                       → affiché en grand sur la télé
 //   image   : "images/photo.jpg"            → image affichée sur la télé
+//             effet: "pixel", pixelDepart: 8  (pixelisée → nette, 8 = nb de pixels de large au départ)
 //             zoom: true, zoomX: "40%", zoomY: "60%", zoomDepart: 8
 //             (l'image part zoomée ×8 sur le point X/Y et se dézoome pendant le chrono)
 //   temps   : 20                            → secondes pour répondre (sinon tempsDefaut)
@@ -46,6 +47,7 @@ window.CONFIG = {
 
   // Voix de l'animateur (synthèse vocale du navigateur, ou fichiers audio par manche)
   voix: {
+    coupee: true,               // true = pas de voix off (tu animes à l'oral) ; false = voix active
     active: true,
     nom: "",                    // ex. "Henri" ou "Remy" — vide = meilleure voix française trouvée
     vitesse: 0.95,
@@ -133,10 +135,27 @@ window.MANCHES = [
     ]
   },
   {
+    titre: "Images mystère",
+    sousTitre: "Pixelisée ou zoomée… l'image se dévoile petit à petit !",
+    theme: "mystere",
+    intro: "Cinquième manche, place au mystère ! Les images commencent toutes pixelisées ou très zoomées, puis se dévoilent petit à petit. Plus vous trouvez tôt, plus vous marquez de points.",
+    items: [
+      { mode: "ecrit", question: "Qu'est-ce que c'est ?", image: "images/exemple-pomme.svg",
+        effet: "pixel", pixelDepart: 6, temps: 25,
+        reponse: "Une pomme", accepte: ["pomme"] },
+      { mode: "buzzer", question: "Qu'est-ce que c'est ? Buzzez !", image: "images/exemple-pomme.svg",
+        effet: "pixel", pixelDepart: 5, temps: 30,
+        reponse: "Une pomme" },
+      { mode: "choix", question: "Qu'est-ce que c'est ?", image: "images/exemple-zoom.svg",
+        effet: "zoom", zoomX: "72%", zoomY: "44%", zoomDepart: 9, temps: 25,
+        choix: ["Drapeau suisse", "Drapeau danois", "Croix-Rouge", "Drapeau jurassien"], reponse: 0 }
+    ]
+  },
+  {
     titre: "Quiz – La région et moi",
     sousTitre: "Questions et estimations",
     theme: "nature",
-    intro: "On pose les écouteurs et on part en balade dans la région. Questions, estimations… voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
+    intro: "Dernière manche ! On pose les écouteurs et on part en balade dans la région. Questions, estimations… voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
     items: [
       { mode: "estimation", question: "Quelle est l'altitude du Chasseral ?", unite: "m",
         reponse: 1606, temps: 25 },
@@ -144,17 +163,6 @@ window.MANCHES = [
         choix: ["1974", "1979", "1984", "1991"], reponse: 1 },
       { mode: "choix", question: "QUESTION PERSO À COMPLÉTER (ex. sur Maël)",
         choix: ["Réponse A", "Réponse B", "Réponse C", "Réponse D"], reponse: 0 }
-    ]
-  },
-  {
-    titre: "Image zoomée",
-    sousTitre: "L'image se dézoome… plus tu trouves tôt, plus tu gagnes !",
-    theme: "mystere",
-    intro: "Dernière manche, place au mystère. L'image commence très zoomée, puis se dévoile petit à petit. Plus vous trouvez tôt, plus vous marquez de points.",
-    items: [
-      { mode: "choix", question: "Qu'est-ce que c'est ?", image: "images/exemple-zoom.svg",
-        zoom: true, zoomX: "72%", zoomY: "44%", zoomDepart: 9, temps: 25,
-        choix: ["Drapeau suisse", "Drapeau danois", "Croix-Rouge", "Drapeau jurassien"], reponse: 0 }
     ]
   }
 ];

@@ -169,6 +169,7 @@ function htmlPanneauEd() {
     const voix = VOIX.liste();
     return `<h1>🎙️ Voix de l'animateur</h1>
       <div class="ed-info">Enregistre ta propre voix avec le bouton ⏺ (ton navigateur va demander l'accès au micro), ou importe un fichier audio. <b>Un enregistrement remplace toujours la voix de synthèse.</b> Tu peux aussi enregistrer chaque intro de manche et chaque question dans leurs pages.</div>
+      <div class="ed-coupe">${champ('🔇 Couper complètement la voix off (j\'anime moi-même à l\'oral)', 'cfg.voix.coupee', 'bool')}<p class="muted small">Coupe la voix de synthèse et tes enregistrements. Les jingles et les bruitages restent actifs.</p></div>
       <h3>Accueil (au lancement de la partie)</h3>
       ${champ('Texte (lu par la voix de synthèse s\'il n\'y a pas d\'enregistrement)', 'cfg.accueil', 'textarea')}
       ${htmlVoixRec('cfg.accueilAudio', 'Ma voix pour l\'accueil')}
@@ -250,12 +251,14 @@ function htmlQuestion(i, k, it) {
   else if (tm === 'image') {
     const url = mediaUrl(it.image);
     media = `<div class="ed-img">
-      <div class="ed-imgbox" data-e="zoompt" data-a="${p}">${url ? `<img src="${esc(url)}" alt=""><span class="ed-pt" style="left:${esc(it.zoomX || '50%')};top:${esc(it.zoomY || '50%')}"></span>` : '<span class="muted">Pas encore d\'image</span>'}</div>
+      <div class="ed-imgbox" data-e="zoompt" data-a="${p}">${url ? `<img src="${esc(url)}" alt="" class="${(it.effet || (it.zoom ? 'zoom' : 'aucun')) === 'pixel' ? 'ed-pix' : ''}">${(it.effet || (it.zoom ? 'zoom' : 'aucun')) === 'zoom' ? `<span class="ed-pt" style="left:${esc(it.zoomX || '50%')};top:${esc(it.zoomY || '50%')}"></span>` : ''}` : '<span class="muted">Pas encore d\'image</span>'}</div>
       <div class="ed-col">
         <label class="ed-btn">🖼️ Choisir une image<input type="file" accept="image/*" data-file="image" data-a="${p}" hidden></label>
-        ${champ('Effet de dézoom', `${p}.zoom`, 'bool')}
-        <label class="ed-f"><span>Zoom de départ : ×${it.zoomDepart || 6}</span><input type="range" min="2" max="20" step="1" data-f="${p}.zoomDepart" data-t="num" data-r="1" value="${it.zoomDepart || 6}"></label>
-        <p class="muted small">Clique sur l'image pour choisir le point de départ du zoom.</p>
+        <label class="ed-f"><span>Effet</span><select data-f="${p}.effet" data-r="1">${[['pixel', '🟪 Pixelisé → net'], ['zoom', '🔍 Zoomé → dézoom'], ['aucun', 'Image normale']].map(([v, n]) => `<option value="${v}" ${(it.effet || (it.zoom ? 'zoom' : 'aucun')) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${(it.effet || (it.zoom ? 'zoom' : 'aucun')) === 'zoom' ? `<label class="ed-f"><span>Zoom de départ : ×${it.zoomDepart || 6}</span><input type="range" min="2" max="20" step="1" data-f="${p}.zoomDepart" data-t="num" data-r="1" value="${it.zoomDepart || 6}"></label>
+        <p class="muted small">Clique sur l'image pour choisir le point de départ du zoom.</p>` : ''}
+        ${(it.effet || (it.zoom ? 'zoom' : 'aucun')) === 'pixel' ? `<label class="ed-f"><span>Pixelisation de départ : ${it.pixelDepart || 8} pixels de large (plus petit = plus dur)</span><input type="range" min="3" max="40" step="1" data-f="${p}.pixelDepart" data-t="num" data-r="1" value="${it.pixelDepart || 8}"></label>
+        <p class="muted small">L'image devient nette petit à petit pendant le chrono. Combine avec le type « Buzzer » (réponse à voix haute) ou « Réponse écrite ».</p>` : ''}
       </div></div>`;
   }
   let rep = '';
@@ -304,10 +307,10 @@ function appliquerChamp(t, rerendre) {
 }
 function changerMedia(p, type) {
   const it = lire(p);
-  delete it.musique; delete it.emoji; delete it.image; delete it.zoom; delete it.zoomX; delete it.zoomY; delete it.zoomDepart;
+  delete it.musique; delete it.emoji; delete it.image; delete it.zoom; delete it.effet; delete it.pixelDepart; delete it.zoomX; delete it.zoomY; delete it.zoomDepart;
   if (type === 'musique') it.musique = { artiste: '', titre: '', debut: '0:30' };
   if (type === 'emoji') it.emoji = '🎵';
-  if (type === 'image') { it.image = ''; it.zoom = true; it.zoomX = '50%'; it.zoomY = '50%'; it.zoomDepart = 6; }
+  if (type === 'image') { it.image = ''; it.effet = 'pixel'; it.pixelDepart = 8; it.zoomX = '50%'; it.zoomY = '50%'; it.zoomDepart = 6; }
   sauverEd(); rendreEd();
 }
 async function fichierChoisi(t) {
@@ -363,7 +366,7 @@ async function clicEd(e) {
     case 'pick': { const t = SRCH[a].res[+b.dataset.b], mu = lire(a).musique; Object.assign(mu, { artiste: t.artiste, titre: t.titre, lien: t.lien }); const it = lire(a); if (it.mode !== 'choix' && it.mode !== 'estimation') it.reponse = `${t.artiste} – ${t.titre}`; SRCH[a].res = null; break; }
     case 'zoompt': { const img = b.querySelector('img'); if (!img) return; const r = img.getBoundingClientRect(); const it = lire(a); it.zoomX = Math.round((e.clientX - r.left) / r.width * 100) + '%'; it.zoomY = Math.round((e.clientY - r.top) / r.height * 100) + '%'; break; }
     case 'rec': return enregistrer(a);
-    case 'recplay': VOIX.stop(); VOIX.speak(null, lire(a)); return;
+    case 'recplay': VOIX.stop(); VOIX.speak(null, lire(a), null, true); return;
     case 'recdel': ecrire(a, undefined); break;
     case 'testjingle': SFX.jingle(); return;
     case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
@@ -472,7 +475,7 @@ async function importer(f) {
   const d = JSON.parse(await f.text());
   if (!d || !Array.isArray(d.manches)) throw new Error('Fichier de sauvegarde invalide');
   for (const [k, data] of Object.entries(d.media || {})) { const b = await (await fetch(data)).blob(); await DB.put(k, b); MEDIA[k] = URL.createObjectURL(b); }
-  ED.cfg = Object.assign({}, d.cfg); delete ED.cfg.spotifyClientId; ED.cfg.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true }, ED.cfg.voix || {});
+  ED.cfg = Object.assign({}, d.cfg); delete ED.cfg.spotifyClientId; ED.cfg.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true, coupee: false }, ED.cfg.voix || {});
   ED.manches = d.manches; ED.sel = 'cfg';
   sauverEd(); toast('Sauvegarde importée ✅');
 }
