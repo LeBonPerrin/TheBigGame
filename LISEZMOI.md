@@ -1,7 +1,7 @@
 # 🎤 Le Grand Quiz de Maël — mode d'emploi
 
 ## Comment ça marche
-- **Écran principal** (PC branché sur la télé) : `https://TON-PSEUDO.github.io/quiz-anniversaire/`
+- **Écran principal** (PC branché sur la télé) : `https://lebonperrin.github.io/TheBigGame/`
   Il affiche le jeu, joue la musique via ton Spotify et fait parler l'animateur.
 - **Joueurs** : ils scannent le QR code affiché sur la télé, tapent leur prénom et jouent sur leur téléphone. Aucune appli à installer.
 - **Télécommande admin** : bouton « 📱 Télécommande » dans la salle d'attente. Tu scannes le QR code avec ton téléphone et tu tapes le code admin (`codeAdmin` dans contenu.js).
@@ -11,13 +11,13 @@
 1. Sur github.com : **New repository**, nom `quiz-anniversaire`, en **Public**.
 2. **Add file › Upload files** : glisse **tout le contenu** du dossier (index.html, app.js, style.css, contenu.js, les dossiers js/, images/ et audio/).
 3. **Settings › Pages** : Source = *Deploy from a branch*, Branch = `main` / `(root)`, puis Save.
-4. Après une minute environ, ton jeu est en ligne à `https://TON-PSEUDO.github.io/quiz-anniversaire/`.
+4. Après une minute environ, ton jeu est en ligne à `https://lebonperrin.github.io/TheBigGame/`.
 
 ## 2. Brancher Spotify, environ 5 minutes
 1. Va sur https://developer.spotify.com/dashboard et clique sur **Create app**.
 2. Remplis :
    - App name : `Quiz anniversaire` (ce que tu veux)
-   - **Redirect URI** : `https://TON-PSEUDO.github.io/quiz-anniversaire/` (exactement l'adresse du jeu, avec le `/` final)
+   - **Redirect URI** : `https://lebonperrin.github.io/TheBigGame/` (exactement l'adresse du jeu, avec le `/` final)
    - Coche **Web API** et **Web Playback SDK**
 3. Copie le **Client ID** et colle-le dans `contenu.js` → `spotifyClientId: "..."`, puis re-uploade contenu.js.
 4. Sur l'écran principal, clique sur **🎵 Spotify : se connecter** et connecte-toi avec ton compte Premium.
@@ -28,7 +28,18 @@
 > Spotify limite les applis perso à 5 comptes, mais seul **ton** compte se connecte : tes potes ne touchent pas à Spotify.
 > Plan B sans Spotify : mets des MP3 dans `audio/` et écris `fichier: "audio/titre.mp3"` à la place de artiste/titre.
 
-## 3. Préparer ton contenu (contenu.js)
+## 3. Tout paramétrer depuis le PC : « ✏️ Paramètres du jeu »
+En bas de l'écran d'accueil, ce bouton ouvre l'éditeur. Tout y est enregistré automatiquement dans le navigateur du PC.
+- **Réglages généraux** : titre, code de la télécommande, temps par question, durée des extraits, points.
+- **Voix de l'animateur** : enregistre ta voix (⏺) ou importe un fichier pour l'accueil et la conclusion. Un enregistrement remplace toujours la voix de synthèse. Chaque intro de manche et chaque question a aussi son bouton ⏺.
+- **Manches** : ajouter, supprimer, réordonner, choisir le thème visuel et les points ×2 ou ×3.
+- **Questions** : type (choix, écrit, buzzer, estimation), média (musique, émojis, image), réponses, temps.
+- **Musique** : 🔎 cherche un morceau sur Spotify, ▶ écoute, −5 s / +5 s, ou « 📍 Départ = maintenant » pendant l'écoute pour fixer le timecode.
+- **🪄 Générateur** : choisis un style (une trentaine, films compris), une époque et un nombre, et il crée les questions automatiquement, avec les mauvaises réponses.
+- **Image zoomée** : choisis ta photo, puis clique dessus pour fixer le point de départ du zoom.
+- **💾 Exporter une sauvegarde** : fais-le régulièrement ! Le contenu vit dans le navigateur du PC. Si tu changes de PC ou de navigateur, importe ta sauvegarde.
+
+## 3 bis. (Avancé) Le contenu par défaut : contenu.js
 Tout se règle dans ce fichier : manches, questions, réponses, timecodes, thèmes, textes de l'animateur. Les explications se trouvent en haut du fichier.
 - `debut: "1:05"` correspond au moment où l'extrait démarre (souvent au refrain, ou juste avant pour que ce soit plus dur).
 - `theme:` peut valoir `fete`, `retro`, `jazz`, `nature`, `manga`, `mystere` ou `battle`.

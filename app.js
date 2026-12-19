@@ -8,13 +8,17 @@
    Connexion directe entre appareils via PeerJS (WebRTC), sans serveur à soi.
    ===================================================================== */
 
-const CFG = Object.assign({
-  titre: 'Le Grand Quiz', codeAdmin: '0000', pointsMax: 1000, tempsDefaut: 20,
-  tempsBuzzer: 40, tempsBuzz: 5, dureeExtrait: 20, penaliteBuzz: 0,
-  voix: {}, accueil: '', conclusion: ''
-}, window.CONFIG || {});
-CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true }, CFG.voix || {});
-const MANCHES = window.MANCHES || [];
+let CFG = {}, MANCHES = [];
+function appliquerContenu(cfg, manches) {
+  CFG = Object.assign({
+    titre: 'Le Grand Quiz', codeAdmin: '0000', pointsMax: 1000, tempsDefaut: 20,
+    tempsBuzzer: 40, tempsBuzz: 5, dureeExtrait: 20, penaliteBuzz: 0,
+    accueil: '', conclusion: '', accueilAudio: '', conclusionAudio: ''
+  }, cfg || {});
+  CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true }, (cfg && cfg.voix) || {});
+  MANCHES = manches || [];
+}
+appliquerContenu(window.CONFIG, window.MANCHES);
 
 /* ---------- utilitaires ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,6 +33,37 @@ const SHAPES = ['▲', '◆', '●', '■', '★', '⬟'];
 const COULEURS = ['#ff4d6d', '#4dabff', '#ffd23f', '#3ddc97', '#b388ff', '#ff9f43', '#00e5ff', '#ff6bd6', '#a3e635', '#f97316', '#60a5fa', '#f472b6'];
 const params = new URLSearchParams(location.search);
 const ROLE = params.get('j') ? 'joueur' : params.get('a') ? 'admin' : 'hote';
+if (ROLE === 'hote') {
+  const st = LS.get('quizContenu', null);
+  if (st && Array.isArray(st.manches)) appliquerContenu(Object.assign({}, window.CONFIG, st.cfg, { spotifyClientId: (window.CONFIG || {}).spotifyClientId || (st.cfg || {}).spotifyClientId }), st.manches);
+}
+
+/* ---------- médias enregistrés (voix, images) dans le navigateur ---------- */
+const DB = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('thebiggame', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('media');
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => { const t = db.transaction('media', mode); const st = t.objectStore('media'); const r = fn(st); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); });
+  },
+  put(k, blob) { return this.tx('readwrite', st => st.put(blob, k)); },
+  get(k) { return this.tx('readonly', st => st.get(k)); },
+  del(k) { return this.tx('readwrite', st => st.delete(k)); },
+  keys() { return this.tx('readonly', st => st.getAllKeys()); }
+};
+const MEDIA = {};
+function mediaUrl(src) { return src && String(src).startsWith('idb:') ? (MEDIA[String(src).slice(4)] || '') : src; }
+async function chargerMedias() {
+  try { for (const k of await DB.keys()) { if (!MEDIA[k]) { const b = await DB.get(k); if (b) MEDIA[k] = URL.createObjectURL(b); } } } catch (e) { }
+}
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 function parseTime(t) {
   if (t == null || t === '') return 0;
@@ -143,6 +178,7 @@ const VOIX = {
   stop() { try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { this.audio.pause(); this.audio = null; } },
   speak(text, fichier) {
     if (!CFG.voix.active) return;
+    fichier = mediaUrl(fichier);
     if (fichier) { try { this.audio = new Audio(fichier); this.audio.play().catch(() => { }); } catch (e) { } return; }
     if (!text || !('speechSynthesis' in window)) return;
     if (!this.voice) this.pick();
@@ -304,6 +340,7 @@ const MUSIC = {
     await this._play();
   },
   async stop() { if (this.playing) await this.pause(); this.cur = null; },
+  position() { return this.cur ? this.offset + this.played + (this.playing ? Date.now() - this.t0 : 0) : 0; },
   async replay() { if (this.cur) { const m = this.cur; await this.start(m); } }
 };
 
@@ -372,7 +409,9 @@ function demarrerItem(ii) {
   S.startedAt = Date.now(); S.deadline = S.startedAt + S.T * 1000; S.phase = 'question';
   S.lastTick = null;
   if (it.musique) MUSIC.start(Object.assign({}, it.musique, it.mode === 'buzzer' && !it.musique.duree ? { duree: S.T } : {}));
-  else { MUSIC.stop(); if (CFG.voix.lireQuestions) VOIX.speak(it.question); }
+  else MUSIC.stop();
+  if (it.voixAudio) VOIX.speak(null, it.voixAudio);
+  else if (!it.musique && CFG.voix.lireQuestions) VOIX.speak(it.question);
   broadcast();
 }
 function finQuestion() {
@@ -433,7 +472,7 @@ function finPartie() {
   S.phase = 'fin'; setTheme('fete');
   const c = classement();
   SFX.fanfare(); setTimeout(() => confetti(7000), 600);
-  if (c[0]) VOIX.speak((CFG.conclusion || 'Bravo {gagnant} !').replace('{gagnant}', c[0].name));
+  if (c[0]) VOIX.speak((CFG.conclusion || 'Bravo {gagnant} !').replace('{gagnant}', c[0].name), CFG.conclusionAudio);
   broadcast();
 }
 
@@ -442,7 +481,7 @@ function commande(cmd, arg) {
   const m = manche(), it = item();
   switch (cmd) {
     case 'next':
-      if (S.phase === 'lobby') { if (CFG.accueil) VOIX.speak(CFG.accueil); demarrerManche(0, true); return; }
+      if (S.phase === 'lobby') { if (CFG.accueil || CFG.accueilAudio) VOIX.speak(CFG.accueil, CFG.accueilAudio); demarrerManche(0, true); return; }
       if (S.phase === 'reprise') { if (S.mi < 0) demarrerManche(0); else if (S.ii + 1 < m.items.length) demarrerItem(S.ii + 1); else afficherScores(); return; }
       if (S.phase === 'intro') return demarrerItem(0);
       if (S.phase === 'question') return finQuestion();
@@ -632,6 +671,7 @@ function htmlHote() {
         </div>
       </div>
       <div class="setup">
+        <button data-h="edit" class="b-edit">✏️ Paramètres du jeu</button>
         <button data-h="spotify">🎵 Spotify : ${SP.connecte() ? esc(SP.status || 'connecté') : 'se connecter'}</button>
         <button data-h="prep">🎧 Vérifier les musiques</button>
         <button data-h="admin">📱 Télécommande</button>
@@ -675,7 +715,7 @@ function htmlMedia(it) {
   if (it.image) {
     const el = (Date.now() - S.startedAt) / 1000;
     const st = it.zoom ? `transform-origin:${it.zoomX || '50%'} ${it.zoomY || '50%'};--z:${it.zoomDepart || 6};animation:dezoom ${S.T}s cubic-bezier(.2,.6,.3,1) forwards;animation-delay:-${el.toFixed(2)}s` : '';
-    return `<div class="zoomwrap"><img src="${esc(it.image)}" alt="" style="${st}"></div>`;
+    return `<div class="zoomwrap"><img src="${esc(mediaUrl(it.image))}" alt="" style="${st}"></div>`;
   }
   if (it.emoji) return `<div class="emoji">${esc(it.emoji)}</div>`;
   if (it.musique) return `<div class="eq">${'<span></span>'.repeat(14)}</div>`;
@@ -817,7 +857,8 @@ async function choisirSortie() {
 
 function actionHote(b) {
   const h = b.dataset.h; SFX.init(); SP.activate();
-  if (h === 'panel') { panelOpen = !panelOpen; renderPanneau(); }
+  if (h === 'edit') { if (!['lobby', 'reprise', 'fin'].includes(S.phase)) toast('Termine la partie avant de modifier le jeu'); else window.ouvrirEditeur && ouvrirEditeur(); }
+  else if (h === 'panel') { panelOpen = !panelOpen; renderPanneau(); }
   else if (h === 'spotify') { SP.connecte() ? (confirm('Se déconnecter de Spotify ?') && (SP.logout(), lastHostKey = '', renderHote())) : SP.login(); }
   else if (h === 'prep') ouvrirPrep();
   else if (h === 'close') fermerOverlay();
@@ -844,7 +885,7 @@ function initHote() {
   setTheme('fete');
   document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) actionHote(b); });
   document.addEventListener('keydown', e => {
-    if (e.target.matches('input,textarea')) return;
+    if (e.target.matches('input,textarea,select') || $('#editeur')) return;
     const k = e.key.toLowerCase();
     if (k === ' ' || k === 'enter') { e.preventDefault(); commande('next'); }
     else if (k === 'j') commande('juste');
@@ -857,6 +898,7 @@ function initHote() {
   const st = document.createElement('div'); st.id = 'start'; st.className = 'start';
   st.innerHTML = `<div><h1 class="titre-jeu">${esc(CFG.titre)}</h1><button data-h="start" class="b-next">🔊 Ouvrir le studio</button><p class="muted">Écran principal — à afficher sur la télé</p></div>`;
   document.body.appendChild(st);
+  chargerMedias().then(() => { lastHostKey = ''; renderHote(); });
   SP.handleRedirect().then(() => { if (SP.connecte()) SP.initPlayer(); lastHostKey = ''; renderHote(); });
   demarrerPeer();
   renderHote();
