@@ -398,7 +398,7 @@ function etatInitial() {
 }
 function sauver() {
   const { players, mi, ii, phase } = S;
-  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats });
+  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test });
 }
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
@@ -450,9 +450,16 @@ function demarrerManche(mi, avecAccueil) {
   VOIX.suite(etapes);
   broadcast();
 }
+function annulerPoints(cle) {
+  const g = S.hist && S.hist[cle]; if (!g) return;
+  for (const [pid, v] of Object.entries(g)) if (S.players[pid]) S.players[pid].score -= v;
+  delete S.hist[cle];
+}
 function demarrerItem(ii) {
   VOIX.stop();
   S.ii = ii; const it = item();
+  S.run = (S.run || 0) + 1;
+  annulerPoints(S.mi + '.' + ii);
   setTheme(manche().theme);
   S.answers = {}; S.reveal = null; S.buzz = { who: null, until: 0, locked: [] };
   S.T = it.temps || (it.mode === 'buzzer' ? CFG.tempsBuzzer : CFG.tempsDefaut);
@@ -460,6 +467,7 @@ function demarrerItem(ii) {
   S.lastTick = null;
   if (it.musique) MUSIC.start(Object.assign({}, it.musique, it.mode === 'buzzer' && !it.musique.duree ? { duree: S.T } : {}));
   else MUSIC.stop();
+  setTimeout(robotsJouent, 50);
   if (it.voixAudio) VOIX.speak(null, it.voixAudio);
   else if (!it.musique && CFG.voix.lireQuestions) VOIX.speak(it.question);
   broadcast();
@@ -514,6 +522,7 @@ function reveler(buzzWinner) {
   const dist = it.mode === 'choix' ? it.choix.map((_, i) => Object.values(S.answers).filter(a => a.v === i).length) : null;
   const estim = it.mode === 'estimation' ? Object.entries(S.answers).map(([pid, a]) => ({ name: (S.players[pid] || {}).name, v: a.v, d: Math.abs(Number(a.v) - Number(it.reponse)) })).sort((a, b) => a.d - b.d) : null;
   S.reveal = { gains, ok, dist, estim, gagnant: buzzWinner || null };
+  (S.hist || (S.hist = {}))[S.mi + '.' + S.ii] = gains;
   S.phase = 'reveal';
   if (Object.values(ok).some(Boolean)) SFX.good(); else SFX.bad();
   if (it.musique) setTimeout(() => MUSIC.resume(9000), 400);
@@ -572,6 +581,18 @@ function commande(cmd, arg) {
       if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
       if (S.phase === 'scores') return S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : finPartie();
       return;
+    case 'relancer': if (S.ii >= 0 && ['question', 'buzz', 'validation', 'reveal'].includes(S.phase)) demarrerItem(S.ii); return;
+    case 'passer':
+      if (S.phase === 'intro') return demarrerItem(0);
+      if (['question', 'buzz', 'validation', 'reveal'].includes(S.phase)) return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
+      return;
+    case 'precedente':
+      if (S.phase === 'scores' || S.phase === 'reveal' || S.phase === 'question' || S.phase === 'buzz' || S.phase === 'validation') {
+        if (S.phase === 'scores') return demarrerItem(m.items.length - 1);
+        if (S.ii > 0) return demarrerItem(S.ii - 1);
+      }
+      if ((S.phase === 'intro' || S.ii <= 0) && S.mi > 0) { S.mi--; setTheme(manche().theme); return demarrerItem(manche().items.length - 1); }
+      return;
     case 'juste': if (S.phase === 'buzz' && S.buzz.who) reveler(S.buzz.who); return;
     case 'faux':
       if (S.phase !== 'buzz') return;
@@ -579,11 +600,13 @@ function commande(cmd, arg) {
       S.buzz.locked.push(S.buzz.who); S.buzz.who = null;
       SFX.bad();
       if (connectes().every(p => S.buzz.locked.includes(p.id))) return reveler();
+    if (S.test) { const libres = joueurs().filter(p => p.bot && !S.buzz.locked.includes(p.id)); const run = S.run; if (libres.length && Math.random() < .7) setTimeout(() => { if (S.run === run && S.phase === 'question') traiter({ role: 'joueur', pid: libres[0].id }, { t: 'buzz' }); }, 2500 + Math.random() * 4000); }
       S.phase = 'question'; S.deadline = Date.now() + S.remaining;
       MUSIC.resume(S.remaining);
       broadcast(); return;
     case 'toggle': if (S.answers[arg]) { S.answers[arg].ok = !S.answers[arg].ok; broadcast(); } return;
     case 'sfx': if (['jingle', 'roulement', 'applaudissements', 'trombone', 'klaxon', 'tada', 'buzz'].includes(arg)) { if (arg === 'jingle' && CFG.jingleAudio) VOIX.speak(null, CFG.jingleAudio); else SFX[arg](); } return;
+    case 'test': modeTest(!S.test); return;
     case 'pause': MUSIC.pause(); return;
     case 'play': MUSIC.cur ? MUSIC.resume(15000) : (it && it.musique && MUSIC.start(it.musique)); return;
     case 'replay': if (it && it.musique) MUSIC.start(it.musique); return;
@@ -595,14 +618,52 @@ function commande(cmd, arg) {
     }
     case 'goto': { const n = Number(arg); if (MANCHES[n]) demarrerManche(n); return; }
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
-    case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players; S = etatInitial();
-      if (arg === 'garder') { S.players = pl; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
+    case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players, enTest = S.test; S = etatInitial();
+      if (arg === 'garder') { S.players = pl; S.test = enTest; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
       setTheme('fete'); broadcast(); return;
   }
 }
 
 function onMessage(conn, d) {
   const info = CONNS.get(conn); if (!info || !d || typeof d !== 'object') return;
+  traiter(info, d, conn);
+}
+
+/* ---------- mode test : des robots jouent à la place des copains ---------- */
+const ROBOTS = [['bot1', '🤖 Robo-Bob'], ['bot2', '🤖 Zoé-Tron'], ['bot3', '🤖 Max-3000']];
+function modeTest(actif) {
+  if (actif) {
+    S.test = true;
+    for (const [id, name] of ROBOTS) S.players[id] = { id, name, score: 0, last: 0, streak: 0, color: couleurPour(id + 'x'), on: true, bot: true };
+    toast('🧪 Mode test : 3 robots ont rejoint la partie');
+  } else {
+    S.test = false;
+    for (const [id] of ROBOTS) delete S.players[id];
+    if (S.stats) for (const [id] of ROBOTS) delete S.stats[id];
+  }
+  broadcast();
+}
+function robotsJouent() {
+  if (!S.test) return;
+  const it = item(), run = S.run;
+  const bots = joueurs().filter(p => p.bot);
+  if (it.mode === 'buzzer') {
+    const b = bots[Math.floor(Math.random() * bots.length)];
+    setTimeout(() => { if (S.run === run && S.phase === 'question') traiter({ role: 'joueur', pid: b.id }, { t: 'buzz' }); }, 3000 + Math.random() * 6000);
+    return;
+  }
+  for (const b of bots) {
+    setTimeout(() => {
+      if (S.run !== run || S.phase !== 'question') return;
+      let v;
+      if (it.mode === 'choix') v = Math.random() < .6 ? it.reponse : Math.floor(Math.random() * it.choix.length);
+      else if (it.mode === 'estimation') v = Math.round(Number(it.reponse) * (0.6 + Math.random() * 0.8));
+      else v = Math.random() < .5 ? (it.accepte && it.accepte[0]) || it.reponse : 'aucune idée';
+      traiter({ role: 'joueur', pid: b.id }, { t: 'answer', v });
+    }, 1500 + Math.random() * S.T * 600);
+  }
+}
+function traiter(info, d, conn) {
   if (d.t === 'join') {
     const pid = String(d.pid || '').slice(0, 20); if (!pid) return;
     let name = String(d.name || '').trim().slice(0, 16) || 'Joueur';
@@ -645,7 +706,7 @@ function vueJoueur(pid) {
   const v = {
     t: 'state', phase: S.phase, titre: CFG.titre, theme: S.phase === 'fin' || !m ? 'fete' : m.theme,
     manche: m && { n: S.mi + 1, titre: m.titre, sousTitre: m.sousTitre || '', x: m.multiplicateur || 1 },
-    item: it && { k: S.mi + '.' + S.ii, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '' },
+    item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '' },
     remaining: S.phase === 'question' && S.deadline ? S.deadline - Date.now() : null, total: S.T * 1000,
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
@@ -667,7 +728,7 @@ function vueAdmin() {
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
     players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color })),
     nbRep: Object.keys(S.answers).length, nbOn: connectes().length,
-    spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté'
+    spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test
   };
 }
 
@@ -723,14 +784,14 @@ function boucleHote() {
 
 /* ---------- rendu écran principal ---------- */
 function cleHote() {
-  const lob = S.phase === 'lobby' || S.phase === 'reprise' ? joueurs().map(p => p.name + p.on).join(',') + peerReady + SP.status + SP.connecte() : '';
-  return [S.phase, S.mi, S.ii, S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
+  const lob = (S.test ? 'T' : '') + (S.phase === 'lobby' || S.phase === 'reprise' ? joueurs().map(p => p.name + p.on).join(',') + peerReady + SP.status + SP.connecte() : '');
+  return [S.phase, S.mi, S.ii, S.run, S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
 }
 function renderHote() {
   const k = cleHote();
   if (k !== lastHostKey) {
     lastHostKey = k;
-    $('#app').innerHTML = htmlHote() + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '');
+    $('#app').innerHTML = (S.test ? '<div class="bandeau-test">🧪 MODE TEST</div>' : '') + htmlHote() + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '');
     apresRenduHote();
   }
   const a = $('#answered');
@@ -760,7 +821,7 @@ function htmlHote() {
         <button data-h="spotify">🎵 Spotify : ${SP.connecte() ? esc(SP.status || 'connecté') : 'se connecter'}</button>
         <button data-h="prep">🎧 Vérifier les musiques</button>
         <button data-h="admin">📱 Télécommande</button>
-        <button data-h="voix">🗣️ Tester la voix</button>
+        <button data-h="test" class="${S.test ? 'b-test-on' : ''}">${S.test ? '🧪 Quitter le mode test' : '🧪 Mode test'}</button>
         <button data-h="panel">⚙️ Panneau</button>
       </div>`;
     case 'intro': return `
@@ -881,6 +942,13 @@ function htmlAdmin(v) {
   if (v.phase === 'buzz') h += `<div class="adm-buzz"><div class="adm-buzzname">🔴 ${esc(v.buzz.name)}</div>
       <div class="adm-row"><button class="b-ok" data-cmd="juste">✅ Juste</button><button class="b-ko" data-cmd="faux">❌ Faux</button></div></div>`;
   if (v.next) h += `<button class="b-next" data-cmd="next">${esc(v.next)}</button>`;
+  if (['intro', 'question', 'buzz', 'validation', 'reveal', 'scores'].includes(v.phase)) {
+    const dejaCompte = v.phase === 'reveal' || v.phase === 'scores';
+    h += `<div class="adm-row adm-nav">
+      <button data-cmd="precedente" ${dejaCompte || v.phase !== 'intro' ? 'data-confirm="Revenir à la question précédente ? Ses points seront annulés et elle sera rejouée."' : ''}>⏮ Précédente</button>
+      ${v.phase !== 'intro' && v.phase !== 'scores' ? `<button data-cmd="relancer" ${v.phase === 'reveal' ? 'data-confirm="Relancer cette question ? Les points donnés seront annulés."' : ''}>🔄 Relancer</button>` : ''}
+      ${v.phase !== 'scores' ? `<button data-cmd="passer" data-confirm="Passer cette question sans donner de points ?">⏭ Passer</button>` : ''}</div>`;
+  }
   if (it) h += `<div class="adm-secret"><div class="muted small">Question</div><div>${esc(it.question)}</div>
       <div class="muted small">Réponse</div><div class="rep">${esc(it.reponse)}</div>${it.musique ? `<div class="muted small">🎵 ${esc(it.musique)}</div>` : ''}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="pause">⏸ Pause</button><button data-cmd="play">▶ Lecture</button><button data-cmd="replay">🔁 Rejouer</button><button data-cmd="voix">🤫 Voix</button><button data-cmd="classement">📊</button></div>`;
@@ -897,6 +965,7 @@ function htmlAdmin(v) {
   h += `<div class="adm-sec">Joueurs</div><div class="adm-list">${v.players.map(p => `<div class="adm-pl ${p.on ? '' : 'off'}"><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b><span class="sc2">${p.score}</span>
       <button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button><button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Retirer ${esc(p.name)} ?">✕</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
   h += `<div class="adm-sec">Aller à une manche</div><div class="adm-manches">${v.manches.map((t, i) => `<button data-cmd="goto" data-arg="${i}" data-confirm="Aller à la manche ${i + 1} ?">${i + 1}. ${esc(t)}</button>`).join('')}</div>`;
+  h += `<div class="adm-row small-b"><button data-cmd="test">${v.test ? '🧪 Quitter le mode test' : '🧪 Mode test (robots)'}</button></div>`;
   h += `<div class="adm-row small-b"><button data-cmd="reset" data-arg="garder" data-confirm="Remettre les scores à zéro (on garde les joueurs) ?">♻️ Rejouer (scores à 0)</button><button data-cmd="reset" data-arg="" data-confirm="Tout effacer, joueurs compris ?">🗑️ Tout effacer</button></div>`;
   return h;
 }
@@ -960,8 +1029,9 @@ function actionHote(b) {
   else if (h === 'voix') { VOIX.pick(); VOIX.speak(CFG.accueil || 'Bonsoir et bienvenue !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut') + ' — ' + VOIX.liste().length + ' voix françaises dispo', 6000); }
   else if (h === 'admin') {
     const url = baseUrl() + '?a=' + hostId + extraParams();
-    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · P = panneau · C = classement</p>`);
+    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement</p>`);
   }
+  else if (h === 'test') { if (S.test || joueurs().length === 0 || confirm('Ajouter 3 robots à la partie pour tester ?')) modeTest(!S.test); }
   else if (h === 'start') { $('#start') && $('#start').remove(); }
 }
 
@@ -970,7 +1040,8 @@ function initHote() {
   S = etatInitial();
   if (saved && saved.players && Object.keys(saved.players).length) {
     S.players = saved.players; for (const p of joueurs()) p.on = false;
-    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {};
+    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test;
+    for (const p of joueurs()) if (p.bot) p.on = true;
     if (saved.phase && saved.phase !== 'lobby' && saved.phase !== 'fin' && saved.mi >= 0) { S.phase = 'reprise'; S.mi = saved.mi; S.ii = saved.ii; }
   }
   setTheme('fete');
@@ -980,6 +1051,9 @@ function initHote() {
     const k = e.key.toLowerCase();
     if (k === ' ' || k === 'enter') { e.preventDefault(); commande('next'); }
     else if (k === 'j') commande('juste');
+    else if (k === 'r') commande('relancer');
+    else if (k === 'arrowleft') commande('precedente');
+    else if (k === 'arrowright') commande('passer');
     else if (k === 'f') commande('faux');
     else if (k === 'p') { panelOpen = !panelOpen; renderPanneau(); }
     else if (k === 'c') commande('classement');

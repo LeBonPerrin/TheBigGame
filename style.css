@@ -336,3 +336,7 @@ body[data-theme=manga].phone .ph-top{background:#fff;border-bottom:3px solid #11
 .tr-d{font-size:clamp(.9rem,1.3vw,1.2rem)}
 .fin .trophees{margin-top:0}
 .adm-sfx button{flex:1 1 30%}
+.adm-nav button{background:rgba(77,171,255,.2)!important}
+.bandeau-test{position:fixed;top:22px;left:-46px;z-index:30;background:#ffd23f;color:#111;font-weight:900;padding:.35rem 3.2rem;transform:rotate(-30deg);box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none;font-size:.9rem;letter-spacing:.05em}
+.setup .b-test-on{background:#ffd23f;color:#111}
+.adm-nav button{background:rgba(77,171,255,.2)!important}

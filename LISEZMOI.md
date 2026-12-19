@@ -57,7 +57,11 @@ Tout se règle dans ce fichier : manches, questions, réponses, timecodes, thèm
 2. Vérifie que Spotify est connecté, puis ouvre la télécommande sur ton téléphone.
 3. Les potes scannent le QR code. Une fois que tout le monde est là, appuie sur **▶ Lancer la partie** sur la télécommande.
 4. Tout se pilote ensuite depuis ton téléphone : Suivant, ✅ Juste / ❌ Faux au buzzer, corriger les réponses écrites, ±100 points, pause musique, sauter à une manche.
-   Au clavier du PC : Espace = suivant · J = juste · F = faux · P = panneau · C = classement.
+   Au clavier du PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement.
+
+**En cas de doute** : sur la télécommande, ⏮ Précédente / 🔄 Relancer / ⏭ Passer. Relancer ou revenir en arrière annule les points déjà donnés pour cette question.
+
+**🧪 Mode test** (bouton en bas de l'accueil ou sur la télécommande) : 3 robots rejoignent la partie et répondent tout seuls, pour répéter tout le jeu sans tes potes. Clique sur « Quitter le mode test » pour les retirer.
 
 **Si un téléphone se déconnecte**, il se reconnecte tout seul et garde ses points. **Si tu recharges la page du PC**, la partie reprend là où elle était avec les scores.
 
