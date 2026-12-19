@@ -59,6 +59,12 @@ Tout se règle dans ce fichier : manches, questions, réponses, timecodes, thèm
 4. Tout se pilote ensuite depuis ton téléphone : Suivant, ✅ Juste / ❌ Faux au buzzer, corriger les réponses écrites, ±100 points, pause musique, sauter à une manche.
    Au clavier du PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement.
 
+**Déroulé d'une question** : la question s'affiche en grand avec un compte à rebours 3-2-1, puis la musique part et le chrono démarre. À la télé, on voit en direct qui a répondu (sans dévoiler la réponse).
+
+**Barème (inspiré de Kahoot)** : choix multiple 1000 points maximum, dégressif jusqu'à 500 selon la vitesse ; réponse écrite 1000, où la vitesse compte moitié moins ; buzzer 200 par bonne réponse et −100 pour un mauvais buzz ; estimation 1000 / 750 / 500 / 250 selon le classement, avec un bonus si c'est pile juste. Tout se règle dans Paramètres › Réglages généraux.
+
+**⭐ Points mérite** : sur la télécommande, ⭐ à côté d'un joueur (ou d'une réponse) donne des points bonus pour une idée géniale, avec une animation à la télé. Le type « Question au mérite » est une réponse libre : toutes les idées s'affichent à la télé et tu distribues les étoiles.
+
 **En cas de doute** : sur la télécommande, ⏮ Précédente / 🔄 Relancer / ⏭ Passer. Relancer ou revenir en arrière annule les points déjà donnés pour cette question.
 
 **🧪 Mode test** (bouton en bas de l'accueil ou sur la télécommande) : 3 robots rejoignent la partie et répondent tout seuls, pour répéter tout le jeu sans tes potes. Clique sur « Quitter le mode test » pour les retirer.

@@ -4,8 +4,8 @@
    Tout est enregistré dans ce navigateur (contenu + voix + images).
    ===================================================================== */
 
-const THEMES_NOMS = { fete: 'Fête 🎉', retro: 'Rétro 📼', jazz: 'Jazz 🎷', nature: 'Nature 🌿', manga: 'Manga ⚡', mystere: 'Mystère 🔍', battle: 'Battle 🔥' };
-const MODES_NOMS = { choix: 'Choix multiple', ecrit: 'Réponse écrite', buzzer: 'Buzzer', estimation: 'Estimation (chiffre)' };
+const THEMES_NOMS = { fete: 'Fête 🎉', retro: 'Rétro 📼', jazz: 'Jazz 🎷', nature: 'Nature 🌿', manga: 'Manga ⚡', mystere: 'Mystère 🔍', battle: 'Battle 🔥', jungle: 'Jungle 🌴' };
+const MODES_NOMS = { choix: 'Choix multiple', ecrit: 'Réponse écrite', buzzer: 'Buzzer', estimation: 'Estimation (chiffre)', merite: 'Question au mérite ⭐ (réponse libre)' };
 const STYLES = [
   ['Pop', 'genre:pop'], ['Rock', 'genre:rock'], ['Rock classique', 'genre:"classic rock"'], ['Hip-hop / Rap US', 'genre:"hip hop"'],
   ['Rap français', 'genre:"rap francais"'], ['R&B', 'genre:"r&b"'], ['Soul / Funk', 'genre:funk'], ['Disco', 'genre:disco'],
@@ -70,6 +70,8 @@ function normaliserItem(it) {
     if (typeof it.reponse !== 'number' || it.reponse >= it.choix.length) it.reponse = 0;
   } else if (it.mode === 'estimation') {
     if (typeof it.reponse !== 'number') it.reponse = Number(it.reponse) || 0;
+  } else if (it.mode === 'merite') {
+    if (typeof it.reponse !== 'string') it.reponse = '';
   } else {
     if (typeof it.reponse !== 'string') it.reponse = it.musique ? `${it.musique.artiste} – ${it.musique.titre}` : (Array.isArray(it.choix) ? it.choix[it.reponse] || '' : String(it.reponse ?? ''));
   }
@@ -147,14 +149,22 @@ function htmlPanneauEd() {
     <div class="ed-grid">
       ${champ('Titre du jeu', 'cfg.titre')}
       ${champ('Code de la télécommande', 'cfg.codeAdmin')}
-      ${champ('Points max par question', 'cfg.pointsMax', 'num')}
       ${champ('Temps par question (secondes)', 'cfg.tempsDefaut', 'num')}
       ${champ('Durée des extraits musicaux (secondes)', 'cfg.dureeExtrait', 'num')}
       ${champ('Durée max d\'une question buzzer (secondes)', 'cfg.tempsBuzzer', 'num')}
       ${champ('Temps pour répondre après un buzz (secondes)', 'cfg.tempsBuzz', 'num')}
       ${champ('Points retirés pour un mauvais buzz', 'cfg.penaliteBuzz', 'num')}
+      ${champ('Compte à rebours 3-2-1 avant chaque question', 'cfg.compteARebours', 'bool')}
     </div>
-    <p class="muted">Les points diminuent avec le temps de réponse (jusqu'à la moitié). Chaque question peut avoir son propre temps.</p>`;
+    <h2>🏆 Barème des points</h2>
+    <div class="ed-grid">
+      ${champ('Choix multiple (max, selon la vitesse)', 'cfg.points.choix', 'num')}
+      ${champ('Réponse écrite (max, selon la vitesse)', 'cfg.points.ecrit', 'num')}
+      ${champ('Buzzer (bonne réponse)', 'cfg.points.buzzer', 'num')}
+      ${champ('Estimation (le plus proche)', 'cfg.points.estimation', 'num')}
+      ${champ('Point mérite ⭐ (par étoile)', 'cfg.points.merite', 'num')}
+    </div>
+    <div class="ed-info">Barème inspiré de Kahoot : une bonne réponse immédiate vaut le maximum, et la valeur descend jusqu'à la moitié à la fin du chrono (formule officielle : (1 − temps ÷ chrono ÷ 2) × points). En réponse écrite, la vitesse compte moitié moins (il faut taper). Buzzer : peu de points, mais beaucoup de questions qui s'enchaînent. Estimation : 100 % au plus proche, puis 75 %, 50 %, 25 %, et bonus de 50 % si c'est pile juste. Mérite : tu donnes des ⭐ quand tu veux, depuis la télécommande.</div>`;
   if (s === 'voix') {
     const voix = VOIX.liste();
     return `<h1>🎙️ Voix de l'animateur</h1>
@@ -253,6 +263,7 @@ function htmlQuestion(i, k, it) {
     ${it.choix.length < 6 ? `<button class="ed-mini" data-e="chadd" data-a="${p}">＋ proposition</button>` : ''}<span class="muted small">● = bonne réponse</span></div>`;
   else if (it.mode === 'estimation') rep = `<div class="ed-grid">${champ('Bonne réponse (nombre)', `${p}.reponse`, 'num')}${champ('Unité', `${p}.unite`)}</div>`;
   else if (it.mode === 'ecrit') rep = `<div class="ed-grid">${champ('Réponse affichée', `${p}.reponse`)}<label class="ed-f"><span>Mots acceptés automatiquement (séparés par des virgules)</span><input data-f="${p}.accepte" data-t="liste" value="${esc((it.accepte || []).join(', '))}"></label></div>`;
+  else if (it.mode === 'merite') rep = `<div class="ed-info">Pas de bonne réponse : les joueurs écrivent ce qu'ils veulent, toutes les idées s'affichent à la télé, et tu donnes des ⭐ aux meilleures depuis la télécommande.</div>${champ('Note pour toi (facultatif)', `${p}.reponse`)}`;
   else rep = champ('Réponse attendue (pour toi)', `${p}.reponse`);
   return `<div class="ed-q">
     <div class="ed-qh"><b>Q${k + 1}</b>

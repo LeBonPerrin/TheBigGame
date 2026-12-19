@@ -7,6 +7,7 @@
 //   "ecrit"       → les joueurs tapent leur réponse, tu valides sur le téléphone admin
 //   "buzzer"      → le premier qui buzze répond à l'oral, tu cliques Juste / Faux
 //   "estimation"  → réponse chiffrée, le plus proche gagne (réponse exacte = bonus)
+//   "merite"      → réponse libre : tu donnes des ⭐ aux idées les plus drôles / créatives
 //
 //  Options d'une question :
 //   musique : { artiste: "...", titre: "...", debut: "1:05", duree: 20 }
@@ -24,7 +25,7 @@
 //   accepte : ["mot1", "mot2"]               → mots validés automatiquement (mode écrit)
 //
 //  Options d'une manche :
-//   theme : "fete" | "retro" | "jazz" | "nature" | "manga" | "mystere" | "battle"
+//   theme : "fete" | "retro" | "jazz" | "nature" | "manga" | "mystere" | "battle" | "jungle"
 //   intro : texte lu par la voix de l'animateur au début de la manche
 //   introAudio : "audio/intro-manche1.mp3"   → ta propre voix enregistrée (remplace la voix de synthèse)
 //   multiplicateur : 2                       → points doublés (finale)
@@ -34,12 +35,14 @@ window.CONFIG = {
   titre: "Le Grand Quiz de Maël",
   spotifyClientId: "dbc805291b794decbd96da3349a479fe",          // ← colle ici le Client ID de ton appli Spotify (voir LISEZMOI)
   codeAdmin: "2712",            // ← code secret du téléphone admin (change-le !)
-  pointsMax: 1000,
+  // Barème (inspiré de Kahoot) : max par bonne réponse, la vitesse fait descendre jusqu'à la moitié
+  points: { choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 },
+  compteARebours: true,         // 3-2-1 avant chaque question
   tempsDefaut: 20,              // secondes par question
   tempsBuzzer: 40,              // durée max d'une question buzzer
   tempsBuzz: 5,                 // secondes pour répondre après un buzz
   dureeExtrait: 20,             // secondes d'extrait par défaut
-  penaliteBuzz: 0,              // points retirés pour un mauvais buzz (ex. 200)
+  penaliteBuzz: 100,            // points retirés pour un mauvais buzz
 
   // Voix de l'animateur (synthèse vocale du navigateur, ou fichiers audio par manche)
   voix: {
@@ -58,7 +61,7 @@ window.MANCHES = [
     titre: "Blind test – Des années 60 à 2010",
     sousTitre: "Choisis la bonne réponse, le plus vite possible !",
     theme: "retro",
-    intro: "Première manche ! On remonte le temps, des années soixante jusqu'aux années deux mille dix. Écoutez bien, et choisissez la bonne réponse le plus vite possible.",
+    intro: "On commence en douceur ! Un blind test des années soixante jusqu'aux années deux mille dix. Écoutez bien, et choisissez la bonne réponse le plus vite possible : plus vous êtes rapides, plus vous marquez de points.",
     items: [
       { mode: "choix", question: "Quel est ce titre ? (1969)",
         musique: { artiste: "The Beatles", titre: "Here Comes The Sun", debut: "0:00" },
@@ -81,10 +84,42 @@ window.MANCHES = [
     ]
   },
   {
+    titre: "Émojis",
+    sousTitre: "Quelle chanson se cache derrière ces émojis ?",
+    theme: "manga",
+    intro: "Deuxième manche : les émojis ! Une chanson se cache derrière chaque série de petits dessins. Et à la fin, une question au mérite : les idées les plus drôles gagnent des étoiles.",
+    items: [
+      { mode: "choix", emoji: "🟣🌧️", question: "Quelle chanson ?",
+        choix: ["Purple Rain", "Singing in the Rain", "Umbrella", "November Rain"], reponse: 0 },
+      { mode: "choix", emoji: "🐯👁️", question: "Quelle chanson ?",
+        choix: ["Roar", "Eye of the Tiger", "The Lion Sleeps Tonight", "Hungry Eyes"], reponse: 1 },
+      { mode: "choix", emoji: "🚀👨", question: "Quelle chanson ?",
+        choix: ["Space Oddity", "Man on the Moon", "Rocket Man", "Starman"], reponse: 2 },
+      { mode: "merite", emoji: "🐔🚀🌕🍟", question: "Invente le titre du film qui correspond à ces émojis !" }
+    ]
+  },
+  {
+    titre: "Buzzer !",
+    sousTitre: "Le premier qui buzze a 5 secondes pour répondre à voix haute",
+    theme: "battle",
+    intro: "Troisième manche, on accélère : le buzzer ! Le premier qui buzze a cinq secondes pour répondre à voix haute. Attention, un mauvais buzz coûte des points.",
+    items: [
+      { mode: "buzzer", question: "Hip-hop US",
+        musique: { artiste: "Dr. Dre", titre: "Still D.R.E.", debut: "0:00", duree: 40 },
+        reponse: "Dr. Dre – Still D.R.E." },
+      { mode: "buzzer", question: "Rap français",
+        musique: { artiste: "IAM", titre: "Je danse le Mia", debut: "0:00", duree: 40 },
+        reponse: "IAM – Je danse le Mia" },
+      { mode: "buzzer", question: "Jazz",
+        musique: { artiste: "The Dave Brubeck Quartet", titre: "Take Five", debut: "0:00", duree: 40 },
+        reponse: "Dave Brubeck – Take Five" }
+    ]
+  },
+  {
     titre: "Blind test – Réponse écrite",
     sousTitre: "Tape l'artiste OU le titre",
-    theme: "jazz",
-    intro: "Deuxième manche. Cette fois, pas de propositions : vous tapez vous-mêmes l'artiste ou le titre. Attention à l'orthographe… enfin, l'animateur sera indulgent.",
+    theme: "jungle",
+    intro: "On entre dans la jungle ! Cette fois, pas de propositions : vous tapez vous-mêmes l'artiste ou le titre. L'animateur sera indulgent sur l'orthographe.",
     items: [
       { mode: "ecrit", question: "Artiste ou titre ?",
         musique: { artiste: "Stromae", titre: "Alors on danse", debut: "0:00" },
@@ -101,7 +136,7 @@ window.MANCHES = [
     titre: "Quiz – La région et moi",
     sousTitre: "Questions et estimations",
     theme: "nature",
-    intro: "Troisième manche, on pose les écouteurs et on part en balade dans la région. Questions, estimations… voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
+    intro: "On pose les écouteurs et on part en balade dans la région. Questions, estimations… voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
     items: [
       { mode: "estimation", question: "Quelle est l'altitude du Chasseral ?", unite: "m",
         reponse: 1606, temps: 25 },
@@ -112,46 +147,14 @@ window.MANCHES = [
     ]
   },
   {
-    titre: "Émojis",
-    sousTitre: "Quelle chanson se cache derrière ces émojis ?",
-    theme: "manga",
-    intro: "Quatrième manche : les émojis ! Une chanson se cache derrière chaque série de petits dessins. À vous de la retrouver.",
-    items: [
-      { mode: "choix", emoji: "🟣🌧️", question: "Quelle chanson ?",
-        choix: ["Purple Rain", "Singing in the Rain", "Umbrella", "November Rain"], reponse: 0 },
-      { mode: "choix", emoji: "🐯👁️", question: "Quelle chanson ?",
-        choix: ["Roar", "Eye of the Tiger", "The Lion Sleeps Tonight", "Hungry Eyes"], reponse: 1 },
-      { mode: "choix", emoji: "🚀👨", question: "Quelle chanson ?",
-        choix: ["Space Oddity", "Man on the Moon", "Rocket Man", "Starman"], reponse: 2 }
-    ]
-  },
-  {
     titre: "Image zoomée",
     sousTitre: "L'image se dézoome… plus tu trouves tôt, plus tu gagnes !",
     theme: "mystere",
-    intro: "Cinquième manche, place au mystère. L'image commence très zoomée, puis se dévoile petit à petit. Plus vous trouvez tôt, plus vous marquez de points.",
+    intro: "Dernière manche, place au mystère. L'image commence très zoomée, puis se dévoile petit à petit. Plus vous trouvez tôt, plus vous marquez de points.",
     items: [
       { mode: "choix", question: "Qu'est-ce que c'est ?", image: "images/exemple-zoom.svg",
         zoom: true, zoomX: "72%", zoomY: "44%", zoomDepart: 9, temps: 25,
         choix: ["Drapeau suisse", "Drapeau danois", "Croix-Rouge", "Drapeau jurassien"], reponse: 0 }
-    ]
-  },
-  {
-    titre: "Finale – Battle au buzzer",
-    sousTitre: "Le premier qui buzze a 5 secondes pour répondre à voix haute",
-    theme: "battle",
-    multiplicateur: 2,
-    intro: "Et voici la grande finale ! Battle au buzzer, et tous les points sont doublés. Le premier qui buzze a cinq secondes pour répondre à voix haute. Rien n'est joué… que la bataille commence !",
-    items: [
-      { mode: "buzzer", question: "Hip-hop US",
-        musique: { artiste: "Dr. Dre", titre: "Still D.R.E.", debut: "0:00", duree: 40 },
-        reponse: "Dr. Dre – Still D.R.E." },
-      { mode: "buzzer", question: "Rap français",
-        musique: { artiste: "IAM", titre: "Je danse le Mia", debut: "0:00", duree: 40 },
-        reponse: "IAM – Je danse le Mia" },
-      { mode: "buzzer", question: "Jazz",
-        musique: { artiste: "The Dave Brubeck Quartet", titre: "Take Five", debut: "0:00", duree: 40 },
-        reponse: "Dave Brubeck – Take Five" }
     ]
   }
 ];

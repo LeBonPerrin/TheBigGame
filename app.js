@@ -15,6 +15,8 @@ function appliquerContenu(cfg, manches) {
     tempsBuzzer: 40, tempsBuzz: 5, dureeExtrait: 20, penaliteBuzz: 0,
     accueil: '', conclusion: '', accueilAudio: '', conclusionAudio: '', jingle: true, jingleAudio: ''
   }, cfg || {});
+  CFG.points = Object.assign({ choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 }, (cfg && cfg.points) || {});
+  if (cfg && cfg.pointsMax && !(cfg.points && cfg.points.choix)) CFG.points.choix = CFG.points.ecrit = CFG.points.estimation = cfg.pointsMax;
   CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true }, (cfg && cfg.voix) || {});
   MANCHES = manches || [];
 }
@@ -101,7 +103,8 @@ const THEMES = {
   nature: ['🍃', '🌿', '🌸', '🦋', '🌲', '🍂'],
   manga: ['⚡', '💥', '✨', '🌀', '❗'],
   mystere: ['🔍', '❓', '🕵️', '🗝️'],
-  battle: ['🔥', '⚔️', '💥', '🏆', '⚡']
+  battle: ['🔥', '⚔️', '💥', '🏆', '⚡'],
+  jungle: ['🌴', '🐒', '🦜', '🍌', '🐍', '🌿', '🐯']
 };
 let themeActuel = null;
 function setTheme(name) {
@@ -410,11 +413,17 @@ function texteReponse(it) {
   if (!it) return '';
   if (it.mode === 'choix') return it.choix[it.reponse];
   if (it.mode === 'estimation') return it.reponse + (it.unite ? ' ' + it.unite : '');
+  if (it.mode === 'merite') return it.reponse || 'Question au mérite';
   return it.reponse || '';
 }
 function texteMusique(it) { return it && it.musique ? `${it.musique.artiste} – ${it.musique.titre}` : ''; }
 function multiplicateur() { const m = manche(); return (m && m.multiplicateur) || 1; }
-function ptsVitesse(ms) { return Math.round(CFG.pointsMax * (1 - 0.5 * Math.min(ms / (S.T * 1000), 1)) * multiplicateur()); }
+// Formule Kahoot : (1 − (temps ÷ chrono) ÷ 2) × points ; moins de 0,5 s = maximum. Réponse écrite : la vitesse compte moitié moins (il faut taper).
+function ptsVitesse(ms, mode) {
+  const P = CFG.points[mode] ?? 1000, poids = mode === 'ecrit' ? 0.25 : 0.5;
+  const r = ms < 500 ? 0 : Math.min(ms / (S.T * 1000), 1);
+  return Math.round(P * (1 - poids * r) * multiplicateur());
+}
 
 function libelleSuivant() {
   const m = manche();
@@ -422,8 +431,9 @@ function libelleSuivant() {
     case 'lobby': return MANCHES.length ? '▶ Lancer la partie' : '';
     case 'reprise': return '▶ Reprendre';
     case 'intro': return '▶ Première question';
+    case 'compte': return '';
     case 'question': return '⏹ Arrêter le chrono';
-    case 'validation': return '✅ Valider et révéler';
+    case 'validation': return item() && item().mode === 'merite' ? '🏁 Révéler les gagnants' : '✅ Valider et révéler';
     case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : '🏆 Classement de la manche';
     case 'scores': return S.mi + 1 < MANCHES.length ? '▶ Manche suivante' : '🏆 Podium final';
     default: return '';
@@ -462,20 +472,32 @@ function demarrerItem(ii) {
   annulerPoints(S.mi + '.' + ii);
   setTheme(manche().theme);
   S.answers = {}; S.reveal = null; S.buzz = { who: null, until: 0, locked: [] };
-  S.T = it.temps || (it.mode === 'buzzer' ? CFG.tempsBuzzer : CFG.tempsDefaut);
-  S.startedAt = Date.now(); S.deadline = S.startedAt + S.T * 1000; S.phase = 'question';
-  S.lastTick = null;
-  if (it.musique) MUSIC.start(Object.assign({}, it.musique, it.mode === 'buzzer' && !it.musique.duree ? { duree: S.T } : {}));
-  else MUSIC.stop();
-  setTimeout(robotsJouent, 50);
+  S.T = it.temps || (it.mode === 'buzzer' ? CFG.tempsBuzzer : it.mode === 'merite' ? Math.max(CFG.tempsDefaut, 45) : CFG.tempsDefaut);
+  S.lastTick = null; S.deadline = 0;
+  MUSIC.stop();
   if (it.voixAudio) VOIX.speak(null, it.voixAudio);
-  else if (!it.musique && CFG.voix.lireQuestions) VOIX.speak(it.question);
+  else if (CFG.voix.lireQuestions) VOIX.speak(it.question);
+  const compte = CFG.compteARebours === false ? 0 : 3;
+  if (compte) {
+    S.phase = 'compte'; S.compteFin = Date.now() + compte * 1000; S.dernierBip = null;
+    const run = S.run;
+    setTimeout(() => { if (S.run === run && S.phase === 'compte') lancerQuestion(); }, compte * 1000);
+    broadcast();
+  } else lancerQuestion();
+}
+function lancerQuestion() {
+  const it = item();
+  S.startedAt = Date.now(); S.deadline = S.startedAt + S.T * 1000; S.phase = 'question';
+  SFX.tone(1320, .35, 'square', .1);
+  if (it.musique) MUSIC.start(Object.assign({}, it.musique, it.mode === 'buzzer' && !it.musique.duree ? { duree: S.T } : {}));
+  setTimeout(robotsJouent, 50);
   broadcast();
 }
 function finQuestion() {
   if (S.phase !== 'question') return;
   const it = item();
   S.deadline = 0;
+  if (it.mode === 'merite') { S.phase = 'validation'; broadcast(); return; }
   if (it.mode === 'ecrit') {
     const cles = (it.accepte && it.accepte.length ? it.accepte : String(it.reponse || '').split(/[–—-]/)).map(norm).filter(Boolean);
     for (const a of Object.values(S.answers)) a.ok = cles.some(k => norm(a.v).includes(k));
@@ -489,21 +511,23 @@ function reveler(buzzWinner) {
   S.prev = Object.fromEntries(joueurs().map(p => [p.id, p.score]));
   const gains = {}, ok = {};
   if (it.mode === 'choix') {
-    for (const [pid, a] of Object.entries(S.answers)) { ok[pid] = a.v === it.reponse; gains[pid] = ok[pid] ? ptsVitesse(a.ms) : 0; }
+    for (const [pid, a] of Object.entries(S.answers)) { ok[pid] = a.v === it.reponse; gains[pid] = ok[pid] ? ptsVitesse(a.ms, 'choix') : 0; }
   } else if (it.mode === 'ecrit') {
-    for (const [pid, a] of Object.entries(S.answers)) { ok[pid] = !!a.ok; gains[pid] = ok[pid] ? ptsVitesse(a.ms) : 0; }
+    for (const [pid, a] of Object.entries(S.answers)) { ok[pid] = !!a.ok; gains[pid] = ok[pid] ? ptsVitesse(a.ms, 'ecrit') : 0; }
+  } else if (it.mode === 'merite') {
+    for (const [pid, a] of Object.entries(S.answers)) { const n = a.etoiles || 0; ok[pid] = n > 0; gains[pid] = Math.round(n * CFG.points.merite * multiplicateur()); }
   } else if (it.mode === 'estimation') {
     const rep = Number(it.reponse);
     const L = Object.entries(S.answers).map(([pid, a]) => ({ pid, v: Number(a.v), d: Math.abs(Number(a.v) - rep) })).filter(x => isFinite(x.v)).sort((a, b) => a.d - b.d);
     let rang = 0;
     L.forEach((x, i) => {
       if (i > 0 && x.d > L[i - 1].d) rang = i;
-      let p = Math.max(0, 1 - rang * 0.25) * CFG.pointsMax;
-      if (x.d === 0) p += CFG.pointsMax / 2;
+      let p = Math.max(0, 1 - rang * 0.25) * CFG.points.estimation;
+      if (x.d === 0) p += CFG.points.estimation / 2;
       gains[x.pid] = Math.round(p * multiplicateur()); ok[x.pid] = rang === 0;
     });
   } else if (it.mode === 'buzzer') {
-    if (buzzWinner) { ok[buzzWinner] = true; gains[buzzWinner] = Math.round(CFG.pointsMax * multiplicateur()); }
+    if (buzzWinner) { ok[buzzWinner] = true; gains[buzzWinner] = Math.round(CFG.points.buzzer * multiplicateur()); }
     for (const pid of S.buzz.locked) { ok[pid] = false; if (CFG.penaliteBuzz) gains[pid] = -CFG.penaliteBuzz; }
   }
   for (const p of joueurs()) {
@@ -581,13 +605,13 @@ function commande(cmd, arg) {
       if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
       if (S.phase === 'scores') return S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : finPartie();
       return;
-    case 'relancer': if (S.ii >= 0 && ['question', 'buzz', 'validation', 'reveal'].includes(S.phase)) demarrerItem(S.ii); return;
+    case 'relancer': if (S.ii >= 0 && ['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) demarrerItem(S.ii); return;
     case 'passer':
       if (S.phase === 'intro') return demarrerItem(0);
-      if (['question', 'buzz', 'validation', 'reveal'].includes(S.phase)) return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
+      if (['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
       return;
     case 'precedente':
-      if (S.phase === 'scores' || S.phase === 'reveal' || S.phase === 'question' || S.phase === 'buzz' || S.phase === 'validation') {
+      if (['scores', 'reveal', 'question', 'compte', 'buzz', 'validation'].includes(S.phase)) {
         if (S.phase === 'scores') return demarrerItem(m.items.length - 1);
         if (S.ii > 0) return demarrerItem(S.ii - 1);
       }
@@ -604,6 +628,16 @@ function commande(cmd, arg) {
       S.phase = 'question'; S.deadline = Date.now() + S.remaining;
       MUSIC.resume(S.remaining);
       broadcast(); return;
+    case 'etoile': {
+      const p = S.players[arg]; if (!p) return;
+      if (S.phase === 'validation' && it && it.mode === 'merite' && S.answers[arg]) { S.answers[arg].etoiles = (S.answers[arg].etoiles || 0) + 1; SFX.tone(1568, .2, 'triangle', .12); broadcast(); return; }
+      const pts = CFG.points.merite; p.score += pts;
+      if (S.ii >= 0) { const cle = S.mi + '.' + S.ii; (S.hist || (S.hist = {}))[cle] = S.hist[cle] || {}; S.hist[cle][arg] = (S.hist[cle][arg] || 0) + pts; }
+      S.flash = { id: rid(4), pid: arg, name: p.name, pts };
+      const fid = S.flash.id; setTimeout(() => { if (S.flash && S.flash.id === fid) { S.flash = null; broadcast(); } }, 3800);
+      SFX.tada(); confetti(1800); broadcast(); return;
+    }
+    case 'etoilemoins': if (S.answers[arg] && S.answers[arg].etoiles) { S.answers[arg].etoiles--; broadcast(); } return;
     case 'toggle': if (S.answers[arg]) { S.answers[arg].ok = !S.answers[arg].ok; broadcast(); } return;
     case 'sfx': if (['jingle', 'roulement', 'applaudissements', 'trombone', 'klaxon', 'tada', 'buzz'].includes(arg)) { if (arg === 'jingle' && CFG.jingleAudio) VOIX.speak(null, CFG.jingleAudio); else SFX[arg](); } return;
     case 'test': modeTest(!S.test); return;
@@ -658,6 +692,7 @@ function robotsJouent() {
       let v;
       if (it.mode === 'choix') v = Math.random() < .6 ? it.reponse : Math.floor(Math.random() * it.choix.length);
       else if (it.mode === 'estimation') v = Math.round(Number(it.reponse) * (0.6 + Math.random() * 0.8));
+      else if (it.mode === 'merite') v = ['Un poulet qui part en vacances sur la lune', 'Bip bop, je suis un robot', 'La réponse D, comme d\'habitude'][Math.floor(Math.random() * 3)];
       else v = Math.random() < .5 ? (it.accepte && it.accepte[0]) || it.reponse : 'aucune idée';
       traiter({ role: 'joueur', pid: b.id }, { t: 'answer', v });
     }, 1500 + Math.random() * S.T * 600);
@@ -681,7 +716,7 @@ function traiter(info, d, conn) {
     let v = d.v;
     if (it.mode === 'choix') { v = Number(v); if (!(v >= 0 && v < it.choix.length)) return; }
     else if (it.mode === 'estimation') { v = Number(String(v).replace(',', '.')); if (!isFinite(v)) return; }
-    else v = String(v).slice(0, 80);
+    else v = String(v).slice(0, it.mode === 'merite' ? 140 : 80);
     S.answers[info.pid] = { v, ms: Date.now() - S.startedAt };
     const tous = connectes().length && connectes().every(p => S.answers[p.id]);
     if (tous) finQuestion(); else broadcast();
@@ -711,6 +746,7 @@ function vueJoueur(pid) {
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
   };
+  if (S.flash) v.etoile = { id: S.flash.id, me: S.flash.pid === pid, name: S.flash.name, pts: S.flash.pts };
   if (S.phase === 'buzz') { const w = S.players[S.buzz.who]; v.buzz = { name: w ? w.name : '?', me: S.buzz.who === pid, remaining: S.buzz.until - Date.now() }; }
   if (S.phase === 'reveal' && S.reveal) v.reveal = { ok: !!S.reveal.ok[pid], gain: S.reveal.gains[pid] || 0, reponse: texteReponse(it), musique: texteMusique(it), participe: pid in S.reveal.ok || !!S.answers[pid] };
   if (S.phase === 'fin') v.podium = classement().slice(0, 3).map(p => ({ name: p.name, score: p.score }));
@@ -723,7 +759,7 @@ function vueAdmin() {
     manche: m && { n: S.mi + 1, titre: m.titre, total: m.items.length },
     manches: MANCHES.map(x => x.titre), ii: S.ii,
     item: it && { mode: it.mode, question: it.question, reponse: texteReponse(it), musique: texteMusique(it) },
-    answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, s: (a.ms / 1000).toFixed(1) })),
+    answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, etoiles: a.etoiles || 0, s: (a.ms / 1000).toFixed(1) })),
     buzz: S.phase === 'buzz' ? { name: (S.players[S.buzz.who] || {}).name } : null,
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
     players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color })),
@@ -776,6 +812,10 @@ function boucleHote() {
     if (sec <= 5 && sec > 0 && sec !== S.lastTick) { S.lastTick = sec; SFX.tick(); }
     if (rem <= 0) finQuestion();
   }
+  if (S.phase === 'compte') {
+    const n = Math.ceil((S.compteFin - now) / 1000), el = $('#ccount');
+    if (n !== S.dernierBip && n > 0) { S.dernierBip = n; SFX.tone(n === 1 ? 880 : 660, .18, 'square', .1); if (el) { el.textContent = n; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }
+  }
   if (S.phase === 'buzz') {
     const rem = Math.max(0, S.buzz.until - now), el = $('#bcount');
     if (el) { const s = Math.ceil(rem / 1000); el.textContent = s > 0 ? s : '⏰'; }
@@ -785,17 +825,25 @@ function boucleHote() {
 /* ---------- rendu écran principal ---------- */
 function cleHote() {
   const lob = (S.test ? 'T' : '') + (S.phase === 'lobby' || S.phase === 'reprise' ? joueurs().map(p => p.name + p.on).join(',') + peerReady + SP.status + SP.connecte() : '');
-  return [S.phase, S.mi, S.ii, S.run, S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
+  return [S.phase, S.mi, S.ii, S.run, S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
 }
 function renderHote() {
   const k = cleHote();
   if (k !== lastHostKey) {
     lastHostKey = k;
-    $('#app').innerHTML = (S.test ? '<div class="bandeau-test">🧪 MODE TEST</div>' : '') + htmlHote() + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '');
+    $('#app').innerHTML = (S.test ? '<div class="bandeau-test">🧪 MODE TEST</div>' : '') + htmlHote()
+      + (S.flash ? `<div class="flash-merite"><div class="fm-e">⭐</div><div class="fm-t">Point mérite !</div><div class="fm-n" style="--c:${(S.players[S.flash.pid] || {}).color}">${esc(S.flash.name)}</div><div class="fm-p">+${S.flash.pts}</div></div>` : '') + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '');
     apresRenduHote();
   }
   const a = $('#answered');
   if (a) a.textContent = `${Object.keys(S.answers).length} / ${connectes().length} réponses`;
+  const box = $('#repondus');
+  if (box) for (const pid of Object.keys(S.answers)) {
+    if (box.querySelector(`[data-pid="${CSS.escape(pid)}"]`)) continue;
+    const p = S.players[pid]; if (!p) continue;
+    const d = document.createElement('div'); d.className = 'rep-chip'; d.dataset.pid = pid; d.style.setProperty('--c', p.color);
+    d.innerHTML = `✔ <b>${esc(p.name)}</b> a répondu`; box.appendChild(d); SFX.tone(1180, .08, 'triangle', .08);
+  }
   renderPanneau();
 }
 function htmlHote() {
@@ -831,7 +879,15 @@ function htmlHote() {
         <p class="intro-sub">${esc(m.sousTitre || '')}</p>
         ${m.multiplicateur > 1 ? `<div class="x2">Points ×${m.multiplicateur}</div>` : ''}
       </div>`;
+    case 'compte': return `
+      <div class="compte">
+        <div class="q-meta">Manche ${S.mi + 1} · Question ${S.ii + 1}/${m.items.length}</div>
+        <h1 class="compte-q">${esc(it.question)}</h1>
+        ${it.emoji ? `<div class="compte-hint">Regardez bien l'écran…</div>` : it.musique ? `<div class="compte-hint">🎧 Ouvrez grand les oreilles…</div>` : ''}
+        <div class="compte-n" id="ccount">3</div>
+      </div>`;
     case 'question': return `
+      ${it.musique ? `<div class="interro">${'<span>?</span>'.repeat(12)}</div>` : ''}
       <div class="q mode-${it.mode}">
         <div class="q-top">
           <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}</div>
@@ -839,6 +895,7 @@ function htmlHote() {
           <div id="answered" class="pill">${it.mode === 'buzzer' ? '' : '0 réponse'}</div>
         </div>
         <h2 class="q-text">${esc(it.question)}</h2>
+        <div class="repondus" id="repondus"></div>
         <div class="q-media">${htmlMedia(it)}</div>
         ${htmlConsigne(it)}
       </div>`;
@@ -849,7 +906,16 @@ function htmlHote() {
         <div class="buzz-count" id="bcount">${CFG.tempsBuzz}</div>
         <p class="sub">Réponds à voix haute !</p>
       </div>`; }
-    case 'validation': return `
+    case 'validation':
+      if (it.mode === 'merite') return `
+      <div class="merite">
+        <div class="q-meta">⭐ Question au mérite</div>
+        <h2 class="q-text small">${esc(it.question)}</h2>
+        ${it.emoji ? `<div class="emoji petit">${esc(it.emoji)}</div>` : ''}
+        <div class="idees">${Object.entries(S.answers).map(([pid, a], i) => `<div class="idee ${a.etoiles ? 'star' : ''}" style="--c:${(S.players[pid] || {}).color};--i:${i}"><div class="idee-t">« ${esc(a.v)} »</div><div class="idee-n">— ${esc((S.players[pid] || {}).name)} ${a.etoiles ? '⭐'.repeat(a.etoiles) : ''}</div></div>`).join('') || '<p class="muted">Aucune réponse…</p>'}</div>
+        <p class="sub">L'animateur distribue les étoiles…</p>
+      </div>`;
+      return `
       <div class="center"><div class="spinner big"></div><h2>L'animateur vérifie les réponses…</h2></div>`;
     case 'reveal': return htmlReveal(m, it);
     case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
@@ -878,6 +944,7 @@ function htmlConsigne(it) {
   if (it.mode === 'choix') return htmlChoix(it, false);
   if (it.mode === 'ecrit') return `<div class="consigne">✍️ Tapez l'artiste ou le titre sur votre téléphone</div>`;
   if (it.mode === 'estimation') return `<div class="consigne">🔢 Donnez votre estimation${it.unite ? ' (en ' + esc(it.unite) + ')' : ''}</div>`;
+  if (it.mode === 'merite') return `<div class="consigne">💡 Lâchez-vous ! La réponse la plus drôle ou la plus créative gagne des ⭐</div>`;
   if (it.mode === 'buzzer') return `<div class="consigne buzzc">🔴 Buzzez dès que vous savez !</div>
     ${S.buzz.locked.length ? `<div class="locked">Éliminés : ${S.buzz.locked.map(pid => esc((S.players[pid] || {}).name)).join(', ')}</div>` : ''}`;
   return '';
@@ -889,6 +956,7 @@ function htmlReveal(m, it) {
   if (it.mode === 'choix') corps = htmlChoix(it, true);
   else if (it.mode === 'estimation') corps = `<div class="bonne">🎯 ${esc(texteReponse(it))}</div>
       <div class="estims">${(R.estim || []).map((e, i) => `<div class="est ${i === 0 ? 'top' : ''}"><b>${esc(e.name)}</b> ${esc(e.v)}${it.unite ? ' ' + esc(it.unite) : ''}</div>`).join('')}</div>`;
+  else if (it.mode === 'merite') { const g = Object.entries(S.answers).filter(([, a]) => a.etoiles).sort((a, b) => b[1].etoiles - a[1].etoiles); corps = g.length ? `<div class="idees">${g.map(([pid, a], i) => `<div class="idee star" style="--c:${(S.players[pid] || {}).color};--i:${i}"><div class="idee-t">« ${esc(a.v)} »</div><div class="idee-n">— ${esc((S.players[pid] || {}).name)} ${'⭐'.repeat(a.etoiles)}</div></div>`).join('')}</div>` : '<div class="sub">Pas d\'étoile cette fois…</div>'; }
   else corps = `<div class="bonne">✅ ${esc(texteReponse(it))}</div>
       ${it.mode === 'buzzer' ? (R.gagnant ? `<div class="sub">Bien joué ${esc((S.players[R.gagnant] || {}).name)} !</div>` : '<div class="sub">Personne n\'a trouvé…</div>') : ''}`;
   return `
@@ -937,12 +1005,12 @@ function apresRenduHote() {
 /* ---------- panneau de contrôle (sur le PC) & télécommande ---------- */
 function htmlAdmin(v) {
   const it = v.item;
-  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
+  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
   let h = `<div class="adm-head"><div><b>${esc(phaseNom)}</b>${v.manche ? ` · Manche ${v.manche.n} — ${v.ii >= 0 ? 'Q' + (v.ii + 1) + '/' + v.manche.total : 'intro'}` : ''}</div><div class="muted small">🎵 ${esc(v.spotify)} · 👥 ${v.nbOn}</div></div>`;
   if (v.phase === 'buzz') h += `<div class="adm-buzz"><div class="adm-buzzname">🔴 ${esc(v.buzz.name)}</div>
       <div class="adm-row"><button class="b-ok" data-cmd="juste">✅ Juste</button><button class="b-ko" data-cmd="faux">❌ Faux</button></div></div>`;
   if (v.next) h += `<button class="b-next" data-cmd="next">${esc(v.next)}</button>`;
-  if (['intro', 'question', 'buzz', 'validation', 'reveal', 'scores'].includes(v.phase)) {
+  if (['intro', 'compte', 'question', 'buzz', 'validation', 'reveal', 'scores'].includes(v.phase)) {
     const dejaCompte = v.phase === 'reveal' || v.phase === 'scores';
     h += `<div class="adm-row adm-nav">
       <button data-cmd="precedente" ${dejaCompte || v.phase !== 'intro' ? 'data-confirm="Revenir à la question précédente ? Ses points seront annulés et elle sera rejouée."' : ''}>⏮ Précédente</button>
@@ -955,15 +1023,18 @@ function htmlAdmin(v) {
   h += `<div class="adm-sec">🎺 Ambiance</div><div class="adm-row small-b adm-sfx"><button data-cmd="sfx" data-arg="roulement">🥁 Roulement</button><button data-cmd="sfx" data-arg="applaudissements">👏 Bravo</button><button data-cmd="sfx" data-arg="trombone">🎺 Raté</button><button data-cmd="sfx" data-arg="klaxon">📯 Klaxon</button><button data-cmd="sfx" data-arg="tada">✨ Tada</button><button data-cmd="sfx" data-arg="jingle">🎵 Jingle</button></div>`;
   if (v.locked && v.locked.length) h += `<div class="muted small">Éliminés au buzzer : ${v.locked.map(esc).join(', ')}</div>`;
   if (v.answers.length && (v.phase === 'question' || v.phase === 'validation' || v.phase === 'reveal')) {
-    h += `<div class="adm-sec">Réponses (${v.nbRep}/${v.nbOn})${v.phase === 'validation' ? ' — touche pour corriger' : ''}</div><div class="adm-list">`;
+    const merite = it && it.mode === 'merite';
+    h += `<div class="adm-sec">Réponses (${v.nbRep}/${v.nbOn})${v.phase === 'validation' ? (merite ? ' — donne des ⭐ aux meilleures' : ' — touche pour corriger') : ''}</div><div class="adm-list">`;
     for (const a of v.answers) {
-      const etat = a.ok === undefined ? '' : a.ok ? 'ok' : 'ko';
-      h += `<div class="adm-ans ${etat}" ${v.phase === 'validation' ? `data-cmd="toggle" data-arg="${esc(a.pid)}"` : ''}><b>${esc(a.name)}</b><span>${esc(a.v)}</span><span class="muted small">${a.s}s</span>${v.phase === 'validation' ? `<span class="tg">${a.ok ? '✅' : '❌'}</span>` : ''}</div>`;
+      const etat = merite ? (a.etoiles ? 'ok' : '') : a.ok === undefined ? '' : a.ok ? 'ok' : 'ko';
+      const valid = v.phase === 'validation' && !merite;
+      h += `<div class="adm-ans ${etat}" ${valid ? `data-cmd="toggle" data-arg="${esc(a.pid)}"` : ''}><b>${esc(a.name)}</b><span>${esc(a.v)}</span><span class="muted small">${a.s}s</span>${valid ? `<span class="tg">${a.ok ? '✅' : '❌'}</span>` : ''}`
+        + (merite && v.phase === 'validation' ? `<span class="adm-stars">${a.etoiles ? `<button data-cmd="etoilemoins" data-arg="${esc(a.pid)}">−</button>${'⭐'.repeat(a.etoiles)}` : ''}<button class="b-star" data-cmd="etoile" data-arg="${esc(a.pid)}">⭐</button></span>` : (!merite && v.phase === 'reveal' ? `<button class="b-star" data-cmd="etoile" data-arg="${esc(a.pid)}" title="Point mérite">⭐</button>` : '')) + `</div>`;
     }
     h += '</div>';
   }
   h += `<div class="adm-sec">Joueurs</div><div class="adm-list">${v.players.map(p => `<div class="adm-pl ${p.on ? '' : 'off'}"><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b><span class="sc2">${p.score}</span>
-      <button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button><button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Retirer ${esc(p.name)} ?">✕</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
+      <button class="b-star" data-cmd="etoile" data-arg="${esc(p.id)}" title="Point mérite">⭐</button><button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button><button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Retirer ${esc(p.name)} ?">✕</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
   h += `<div class="adm-sec">Aller à une manche</div><div class="adm-manches">${v.manches.map((t, i) => `<button data-cmd="goto" data-arg="${i}" data-confirm="Aller à la manche ${i + 1} ?">${i + 1}. ${esc(t)}</button>`).join('')}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="test">${v.test ? '🧪 Quitter le mode test' : '🧪 Mode test (robots)'}</button></div>`;
   h += `<div class="adm-row small-b"><button data-cmd="reset" data-arg="garder" data-confirm="Remettre les scores à zéro (on garde les joueurs) ?">♻️ Rejouer (scores à 0)</button><button data-cmd="reset" data-arg="" data-confirm="Tout effacer, joueurs compris ?">🗑️ Tout effacer</button></div>`;
@@ -1115,6 +1186,7 @@ function initJoueur() {
       C.V = d; C.answered = d.me && d.me.answered;
       if (d.remaining != null) { C.deadline = Date.now() + d.remaining; C.total = d.total; } else C.deadline = 0;
       if (d.buzz) C.buzzUntil = Date.now() + d.buzz.remaining;
+      if (d.etoile && d.etoile.id !== C.etoileId) { C.etoileId = d.etoile.id; if (d.etoile.me) { toast(`⭐ Point mérite ! +${d.etoile.pts}`, 4000); vibrate([100, 50, 100, 50, 200]); confetti(2000); } else toast(`⭐ ${d.etoile.name} reçoit un point mérite !`); }
       renderJoueur();
     } else if (d.t === 'kicked') { rejoint = false; C.V = null; renderJoueur(true); toast('Tu as été retiré de la partie'); }
   });
@@ -1172,6 +1244,7 @@ function htmlJoueur(V) {
   const timer = `<div class="timer ph-timer"><div class="timer-bar" id="tbar"></div></div>`;
   switch (V.phase) {
     case 'lobby': case 'reprise': return `${top}<div class="ph-center"><div class="ph-big">✅</div><h2>Tu es dans la partie !</h2><p class="muted">${V.nb} joueur${V.nb > 1 ? 's' : ''} connecté${V.nb > 1 ? 's' : ''}</p><p>Regarde la télé, ça va commencer…</p></div>`;
+    case 'compte': return `${top}<div class="ph-center"><div class="ph-num">Prépare-toi !</div><h2>${esc(it.question)}</h2><div class="ph-bigrank">⏳</div></div>`;
     case 'intro': return `${top}<div class="ph-center"><div class="ph-num">Manche ${V.manche.n}</div><h2>${esc(V.manche.titre)}</h2><p>${esc(V.manche.sousTitre)}</p>${V.manche.x > 1 ? `<div class="x2">Points ×${V.manche.x}</div>` : ''}</div>`;
     case 'question':
       if (it.mode === 'buzzer') {
@@ -1181,12 +1254,12 @@ function htmlJoueur(V) {
       if (C.answered) return `${top}${timer}<div class="ph-center"><div class="ph-big spin">⏳</div><h2>Réponse envoyée !</h2><p class="muted">On attend les autres…</p></div>`;
       if (it.mode === 'choix') return `${top}${timer}<p class="ph-q">${esc(it.question)}</p><div class="ph-choix n${it.choix.length}">${it.choix.map((c, i) => `<button class="ch c${i}" data-j="choix" data-v="${i}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span></button>`).join('')}</div>`;
       return `${top}${timer}<div class="ph-center"><p class="ph-q">${esc(it.question)}</p>
-        <input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : 'placeholder="Artiste ou titre"'} autocomplete="off" maxlength="80">
+        ${it.mode === 'merite' ? `<textarea id="rep" rows="3" maxlength="140" placeholder="Ta réponse la plus créative 😏"></textarea>` : `<input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : 'placeholder="Artiste ou titre"'} autocomplete="off" maxlength="80">`}
         <button class="b-next" data-j="texte">Envoyer</button></div>`;
     case 'buzz':
       if (V.buzz.me) return `<div class="ph-center ph-alerte"><div class="ph-num">À TOI !</div><h1>Réponds à voix haute</h1><div class="buzz-count" id="bcount">5</div></div>`;
       return `${top}<div class="ph-center"><div class="ph-big">🔴</div><h2>${esc(V.buzz.name)} a buzzé !</h2></div>`;
-    case 'validation': return `${top}<div class="ph-center"><div class="spinner"></div><h2>Vérification en cours…</h2></div>`;
+    case 'validation': return `${top}<div class="ph-center"><div class="spinner"></div><h2>${it && it.mode === 'merite' ? 'L\'animateur distribue les étoiles ⭐' : 'Vérification en cours…'}</h2></div>`;
     case 'reveal': {
       const r = V.reveal, bon = r.gain > 0;
       return `<div class="ph-center ph-res ${bon ? 'bon' : (r.participe ? 'rate' : 'neutre')}">
