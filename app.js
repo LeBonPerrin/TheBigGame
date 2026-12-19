@@ -13,9 +13,9 @@ function appliquerContenu(cfg, manches) {
   CFG = Object.assign({
     titre: 'Le Grand Quiz', codeAdmin: '0000', pointsMax: 1000, tempsDefaut: 20,
     tempsBuzzer: 40, tempsBuzz: 5, dureeExtrait: 20, penaliteBuzz: 0,
-    accueil: '', conclusion: '', accueilAudio: '', conclusionAudio: ''
+    accueil: '', conclusion: '', accueilAudio: '', conclusionAudio: '', jingle: true, jingleAudio: ''
   }, cfg || {});
-  CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true }, (cfg && cfg.voix) || {});
+  CFG.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true }, (cfg && cfg.voix) || {});
   MANCHES = manches || [];
 }
 appliquerContenu(window.CONFIG, window.MANCHES);
@@ -156,7 +156,37 @@ const SFX = {
   bad() { this.tone(240, .3, 'sawtooth', .12); this.tone(180, .5, 'sawtooth', .12, .2); },
   gong() { [196, 247, 294, 392].forEach((f, i) => this.tone(f, 1.6, 'sine', .12, i * .02)); },
   join() { this.tone(880, .12, 'triangle', .12); this.tone(1320, .18, 'triangle', .1, .08); },
-  fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, .28, 'triangle', .15, i * .14)); }
+  fanfare() { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, .28, 'triangle', .15, i * .14)); },
+  bruit(d, vol = .2, when = 0, freq = 3000, q = .7) {
+    const c = this.ctx; if (!c) return;
+    const n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + when;
+    src.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    src.connect(f).connect(g).connect(c.destination); src.start(t); src.stop(t + d + .05);
+  },
+  jingle() {
+    const mel = [[523, 0], [659, .12], [784, .24], [1047, .36], [784, .6], [1047, .72], [1319, .9]];
+    mel.forEach(([f, t]) => { this.tone(f, .35, 'square', .07, t); this.tone(f / 2, .35, 'triangle', .12, t); });
+    [0, .24, .48, .6, .72, .84].forEach(t => this.bruit(.12, .25, t, 1800, 1));
+    [0, .48, .9].forEach(t => this.tone(70, .3, 'sine', .4, t));
+    [1319, 1568, 2093].forEach(f => this.tone(f, 1.2, 'triangle', .06, .9));
+    this.bruit(1.4, .18, .9, 6000, .5);
+  },
+  roulement() { for (let i = 0; i < 40; i++) this.bruit(.06, .05 + i * .006, i * .05, 1500, 1.2); this.bruit(1.6, .35, 2.05, 5000, .4); this.tone(60, .5, 'sine', .5, 2.05); },
+  applaudissements() { for (let i = 0; i < 160; i++) this.bruit(.05 + Math.random() * .05, .05 + Math.random() * .12 * Math.min(1, (3.2 - i * .02)), Math.random() * 3.2, 1500 + Math.random() * 2500, 1.5); },
+  trombone() {
+    const c = this.ctx; if (!c) return;
+    [[466, 0, .45], [440, .5, .45], [415, 1, .45], [392, 1.5, 1.3]].forEach(([f, w, d]) => {
+      const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), t = c.currentTime + w;
+      o.type = 'sawtooth'; o.frequency.value = f / 2; l.frequency.value = d > 1 ? 6 : 0; lg.gain.value = 4;
+      l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(.12, t); g.gain.linearRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(c.destination); o.start(t); l.start(t); o.stop(t + d + .05); l.stop(t + d + .05);
+    });
+  },
+  klaxon() { for (const t of [0, .45]) [440, 554, 659].forEach(f => this.tone(f, .38, 'sawtooth', .09, t)); },
+  tada() { [523, 659, 784, 1047].forEach(f => this.tone(f, 1.2, 'triangle', .12, .15)); this.tone(392, .12, 'triangle', .12); }
 };
 
 /* ---------- voix de l'animateur ---------- */
@@ -175,17 +205,28 @@ const VOIX = {
     this.voice = v || null;
   },
   liste() { return ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)).map(v => v.name) : []; },
-  stop() { try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { this.audio.pause(); this.audio = null; } },
-  speak(text, fichier) {
-    if (!CFG.voix.active) return;
+  jeton: 0,
+  stop() { this.jeton++; try { speechSynthesis.cancel(); } catch (e) { } if (this.audio) { this.audio.pause(); this.audio = null; } },
+  speak(text, fichier, ensuite, forcer) {
+    const fin = ensuite || (() => { });
     fichier = mediaUrl(fichier);
-    if (fichier) { try { this.audio = new Audio(fichier); this.audio.play().catch(() => { }); } catch (e) { } return; }
-    if (!text || !('speechSynthesis' in window)) return;
+    if (fichier) {
+      try { const a = new Audio(fichier); this.audio = a; a.onended = fin; a.onerror = fin; a.play().catch(fin); } catch (e) { fin(); }
+      return;
+    }
+    if (!CFG.voix.active && !forcer || !text || !('speechSynthesis' in window)) { fin(); return; }
     if (!this.voice) this.pick();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR'; if (this.voice) u.voice = this.voice;
     u.rate = CFG.voix.vitesse; u.pitch = CFG.voix.hauteur;
+    u.onend = fin; u.onerror = fin;
     speechSynthesis.speak(u);
+  },
+  // enchaîne plusieurs éléments (jingle, accueil, intro…) ; s'arrête si on passe à la suite
+  suite(etapes) {
+    this.stop(); const j = this.jeton;
+    const go = i => { if (j !== this.jeton || i >= etapes.length) return; etapes[i](() => go(i + 1)); };
+    go(0);
   }
 };
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => VOIX.pick();
@@ -353,11 +394,11 @@ let S = null;
 
 function etatInitial() {
   return { phase: 'lobby', mi: -1, ii: -1, players: {}, answers: {}, startedAt: 0, deadline: 0, T: 0, remaining: 0,
-    buzz: { who: null, until: 0, locked: [] }, reveal: null, prev: {}, mancheStart: {}, overlay: null };
+    buzz: { who: null, until: 0, locked: [] }, reveal: null, prev: {}, mancheStart: {}, overlay: null, stats: {}, trophees: [] };
 }
 function sauver() {
   const { players, mi, ii, phase } = S;
-  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart });
+  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats });
 }
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
@@ -389,15 +430,24 @@ function libelleSuivant() {
   }
 }
 
-function demarrerManche(mi, garderVoix) {
-  if (!garderVoix) VOIX.stop();
+function etapeJingle(m) {
+  return fin => {
+    const f = (m && m.jingleAudio) || CFG.jingleAudio;
+    if (f) VOIX.speak(null, f, fin);
+    else if (CFG.jingle !== false) { SFX.jingle(); setTimeout(fin, 2300); }
+    else { SFX.gong(); setTimeout(fin, 600); }
+  };
+}
+function demarrerManche(mi, avecAccueil) {
   MUSIC.stop();
   S.mi = mi; S.ii = -1; S.phase = 'intro'; S.reveal = null;
   S.mancheStart = Object.fromEntries(joueurs().map(p => [p.id, p.score]));
   const m = manche();
   setTheme(m.theme);
-  SFX.gong();
-  VOIX.speak(m.intro || (m.titre + '. ' + (m.sousTitre || '')), m.introAudio);
+  const etapes = [etapeJingle(m)];
+  if (avecAccueil && (CFG.accueil || CFG.accueilAudio)) etapes.push(fin => VOIX.speak(CFG.accueil, CFG.accueilAudio, fin));
+  etapes.push(fin => VOIX.speak(m.intro || (m.titre + '. ' + (m.sousTitre || '')), m.introAudio, fin));
+  VOIX.suite(etapes);
   broadcast();
 }
 function demarrerItem(ii) {
@@ -453,6 +503,14 @@ function reveler(buzzWinner) {
     p.score += g; p.last = g;
     if (ok[p.id]) p.streak = (p.streak || 0) + 1; else if (S.answers[p.id] || S.buzz.locked.includes(p.id) || it.mode !== 'buzzer') p.streak = 0;
   }
+  // statistiques pour les « trophées » entre les manches
+  for (const [pid, a] of Object.entries(S.answers)) {
+    const st = statsDe(pid); st.n++; st.ms += a.ms;
+    if (ok[pid]) { st.bonnes++; if (st.rapide == null || a.ms < st.rapide) st.rapide = a.ms; }
+    if (it.mode === 'estimation') { const d = Math.abs(Number(a.v) - Number(it.reponse)); const ecart = d / Math.max(1, Math.abs(Number(it.reponse))); if (!st.pire || ecart > st.pire.ecart) st.pire = { ecart, v: a.v, rep: texteReponse(it) }; }
+  }
+  if (buzzWinner) { const st = statsDe(buzzWinner); st.bonnes++; st.buzzBons++; if (S.buzzMs && (st.rapide == null || S.buzzMs < st.rapide)) st.rapide = S.buzzMs; }
+  for (const p of joueurs()) { const st = statsDe(p.id); st.serieMax = Math.max(st.serieMax, p.streak || 0); }
   const dist = it.mode === 'choix' ? it.choix.map((_, i) => Object.values(S.answers).filter(a => a.v === i).length) : null;
   const estim = it.mode === 'estimation' ? Object.entries(S.answers).map(([pid, a]) => ({ name: (S.players[pid] || {}).name, v: a.v, d: Math.abs(Number(a.v) - Number(it.reponse)) })).sort((a, b) => a.d - b.d) : null;
   S.reveal = { gains, ok, dist, estim, gagnant: buzzWinner || null };
@@ -461,15 +519,40 @@ function reveler(buzzWinner) {
   if (it.musique) setTimeout(() => MUSIC.resume(9000), 400);
   broadcast();
 }
+function statsDe(pid) { return S.stats[pid] || (S.stats[pid] = { n: 0, ms: 0, bonnes: 0, rapide: null, buzzFaux: 0, buzzBons: 0, serieMax: 0, pire: null }); }
+const nomDe = pid => (S.players[pid] || {}).name || '?';
+const sec = ms => (ms / 1000).toFixed(1).replace('.', ',');
+function calculerTrophees() {
+  const E = Object.entries(S.stats).filter(([pid]) => S.players[pid]);
+  const max = (f, filtre = () => true) => { let best = null; for (const [pid, st] of E) { if (!filtre(st)) continue; const v = f(st); if (v != null && (best == null || v > best.v)) best = { pid, v, st }; } return best; };
+  const T = [];
+  const flash = max(st => st.rapide == null ? null : -st.rapide);
+  if (flash) T.push({ e: '⚡', t: 'Flash', d: `${nomDe(flash.pid)} — bonne réponse en ${sec(-flash.v)} s`, p: `Mention spéciale à ${nomDe(flash.pid)}, plus rapide que l'éclair !` });
+  const sniper = max(st => st.bonnes, st => st.bonnes > 0);
+  if (sniper) T.push({ e: '🎯', t: 'Sniper', d: `${nomDe(sniper.pid)} — ${sniper.v} bonne${sniper.v > 1 ? 's' : ''} réponse${sniper.v > 1 ? 's' : ''}`, p: `${nomDe(sniper.pid)} ne rate presque jamais sa cible.` });
+  const feu = max(st => st.serieMax, st => st.serieMax >= 3);
+  if (feu) T.push({ e: '🔥', t: 'En feu', d: `${nomDe(feu.pid)} — ${feu.v} bonnes réponses d'affilée`, p: `Attention, ${nomDe(feu.pid)} est en feu !` });
+  const kami = max(st => st.buzzFaux, st => st.buzzFaux >= 1);
+  if (kami) T.push({ e: '💥', t: 'Kamikaze du buzzer', d: `${nomDe(kami.pid)} — ${kami.v} buzz raté${kami.v > 1 ? 's' : ''}`, p: `${nomDe(kami.pid)} buzze d'abord, réfléchit ensuite.` });
+  const tortue = max(st => st.ms / st.n, st => st.n >= 2);
+  if (tortue && E.length > 1) T.push({ e: '🐢', t: 'La tortue', d: `${nomDe(tortue.pid)} — ${sec(tortue.v)} s en moyenne pour répondre`, p: `${nomDe(tortue.pid)} prend son temps… beaucoup de temps.` });
+  const cote = max(st => st.pire ? st.pire.ecart : null, st => st.pire && st.pire.ecart > 0.15);
+  if (cote) T.push({ e: '🙈', t: 'Complètement à côté', d: `${nomDe(cote.pid)} — a répondu ${cote.st.pire.v} (réponse : ${cote.st.pire.rep})`, p: `Petite pensée pour ${nomDe(cote.pid)}, complètement à côté sur l'estimation.` });
+  return T;
+}
 function afficherScores() {
   MUSIC.stop(); VOIX.stop();
   S.phase = 'scores'; S.prev = Object.assign({}, S.mancheStart);
+  const T = calculerTrophees();
+  for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
+  S.trophees = T.slice(0, 3);
   SFX.fanfare();
+  if (S.trophees[0] && CFG.voix.lireStats) setTimeout(() => { if (S.phase === 'scores') VOIX.speak(S.trophees[0].p); }, 2500);
   broadcast();
 }
 function finPartie() {
   MUSIC.stop();
-  S.phase = 'fin'; setTheme('fete');
+  S.phase = 'fin'; setTheme('fete'); S.trophees = calculerTrophees().slice(0, 4);
   const c = classement();
   SFX.fanfare(); setTimeout(() => confetti(7000), 600);
   if (c[0]) VOIX.speak((CFG.conclusion || 'Bravo {gagnant} !').replace('{gagnant}', c[0].name), CFG.conclusionAudio);
@@ -481,7 +564,7 @@ function commande(cmd, arg) {
   const m = manche(), it = item();
   switch (cmd) {
     case 'next':
-      if (S.phase === 'lobby') { if (CFG.accueil || CFG.accueilAudio) VOIX.speak(CFG.accueil, CFG.accueilAudio); demarrerManche(0, true); return; }
+      if (S.phase === 'lobby') { demarrerManche(0, true); return; }
       if (S.phase === 'reprise') { if (S.mi < 0) demarrerManche(0); else if (S.ii + 1 < m.items.length) demarrerItem(S.ii + 1); else afficherScores(); return; }
       if (S.phase === 'intro') return demarrerItem(0);
       if (S.phase === 'question') return finQuestion();
@@ -492,6 +575,7 @@ function commande(cmd, arg) {
     case 'juste': if (S.phase === 'buzz' && S.buzz.who) reveler(S.buzz.who); return;
     case 'faux':
       if (S.phase !== 'buzz') return;
+      statsDe(S.buzz.who).buzzFaux++;
       S.buzz.locked.push(S.buzz.who); S.buzz.who = null;
       SFX.bad();
       if (connectes().every(p => S.buzz.locked.includes(p.id))) return reveler();
@@ -499,6 +583,7 @@ function commande(cmd, arg) {
       MUSIC.resume(S.remaining);
       broadcast(); return;
     case 'toggle': if (S.answers[arg]) { S.answers[arg].ok = !S.answers[arg].ok; broadcast(); } return;
+    case 'sfx': if (['jingle', 'roulement', 'applaudissements', 'trombone', 'klaxon', 'tada', 'buzz'].includes(arg)) { if (arg === 'jingle' && CFG.jingleAudio) VOIX.speak(null, CFG.jingleAudio); else SFX[arg](); } return;
     case 'pause': MUSIC.pause(); return;
     case 'play': MUSIC.cur ? MUSIC.resume(15000) : (it && it.musique && MUSIC.start(it.musique)); return;
     case 'replay': if (it && it.musique) MUSIC.start(it.musique); return;
@@ -544,7 +629,7 @@ function onMessage(conn, d) {
   if (d.t === 'buzz' && info.pid && S.phase === 'question') {
     const it = item(); if (!it || it.mode !== 'buzzer' || S.buzz.locked.includes(info.pid)) return;
     S.phase = 'buzz'; S.buzz.who = info.pid; S.buzz.until = Date.now() + CFG.tempsBuzz * 1000;
-    S.remaining = Math.max(3000, S.deadline - Date.now()); S.deadline = 0;
+    S.remaining = Math.max(3000, S.deadline - Date.now()); S.deadline = 0; S.buzzMs = Date.now() - S.startedAt;
     MUSIC.pause(); SFX.buzz();
     broadcast(); return;
   }
@@ -706,7 +791,7 @@ function htmlHote() {
     case 'validation': return `
       <div class="center"><div class="spinner big"></div><h2>L'animateur vérifie les réponses…</h2></div>`;
     case 'reveal': return htmlReveal(m, it);
-    case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}</div>`;
+    case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
     case 'fin': return htmlPodium();
   }
   return '';
@@ -765,6 +850,10 @@ function htmlBoard(anim) {
       <span class="sc" data-from="${from}" data-to="${p.score}">${anim ? from : p.score}</span></div>`;
   }).join('')}</div>`;
 }
+function htmlTrophees() {
+  if (!S.trophees || !S.trophees.length) return '';
+  return `<div class="trophees">${S.trophees.map((t, i) => `<div class="trophee" style="--i:${i}"><div class="tr-e">${t.e}</div><div><div class="tr-t">${esc(t.t)}</div><div class="tr-d">${esc(t.d)}</div></div></div>`).join('')}</div>`;
+}
 function htmlPodium() {
   const c = classement(), [a, b, d] = c;
   const plot = (p, n) => p ? `<div class="plot p${n}" style="--c:${p.color}"><div class="pn">${esc(p.name)}</div><div class="ps">${p.score} pts</div><div class="pb">${n}</div></div>` : '<div class="plot vide"></div>';
@@ -772,6 +861,7 @@ function htmlPodium() {
     <h1 class="titre-jeu">🏆 Podium 🏆</h1>
     <div class="podium">${plot(b, 2)}${plot(a, 1)}${plot(d, 3)}</div>
     <div class="reste">${c.slice(3).map((p, i) => `<span>${i + 4}. ${esc(p.name)} — ${p.score}</span>`).join('')}</div>
+    ${htmlTrophees()}
   </div>`;
 }
 function apresRenduHote() {
@@ -794,6 +884,7 @@ function htmlAdmin(v) {
   if (it) h += `<div class="adm-secret"><div class="muted small">Question</div><div>${esc(it.question)}</div>
       <div class="muted small">Réponse</div><div class="rep">${esc(it.reponse)}</div>${it.musique ? `<div class="muted small">🎵 ${esc(it.musique)}</div>` : ''}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="pause">⏸ Pause</button><button data-cmd="play">▶ Lecture</button><button data-cmd="replay">🔁 Rejouer</button><button data-cmd="voix">🤫 Voix</button><button data-cmd="classement">📊</button></div>`;
+  h += `<div class="adm-sec">🎺 Ambiance</div><div class="adm-row small-b adm-sfx"><button data-cmd="sfx" data-arg="roulement">🥁 Roulement</button><button data-cmd="sfx" data-arg="applaudissements">👏 Bravo</button><button data-cmd="sfx" data-arg="trombone">🎺 Raté</button><button data-cmd="sfx" data-arg="klaxon">📯 Klaxon</button><button data-cmd="sfx" data-arg="tada">✨ Tada</button><button data-cmd="sfx" data-arg="jingle">🎵 Jingle</button></div>`;
   if (v.locked && v.locked.length) h += `<div class="muted small">Éliminés au buzzer : ${v.locked.map(esc).join(', ')}</div>`;
   if (v.answers.length && (v.phase === 'question' || v.phase === 'validation' || v.phase === 'reveal')) {
     h += `<div class="adm-sec">Réponses (${v.nbRep}/${v.nbOn})${v.phase === 'validation' ? ' — touche pour corriger' : ''}</div><div class="adm-list">`;
@@ -866,7 +957,7 @@ function actionHote(b) {
   else if (h === 'ecoute') { const x = window._prep[+b.dataset.k]; MUSIC.start(Object.assign({}, x.m, { duree: 8 })); }
   else if (h === 'devices') choisirSortie();
   else if (h === 'dev') { SP.deviceId = b.dataset.id || null; LS.set('quizSpDevice', SP.deviceId); toast('Sortie choisie'); choisirSortie(); }
-  else if (h === 'voix') { VOIX.pick(); VOIX.speak(CFG.accueil || 'Bonsoir et bienvenue !'); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut') + ' — ' + VOIX.liste().length + ' voix françaises dispo', 6000); }
+  else if (h === 'voix') { VOIX.pick(); VOIX.speak(CFG.accueil || 'Bonsoir et bienvenue !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut') + ' — ' + VOIX.liste().length + ' voix françaises dispo', 6000); }
   else if (h === 'admin') {
     const url = baseUrl() + '?a=' + hostId + extraParams();
     ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · P = panneau · C = classement</p>`);
@@ -879,7 +970,7 @@ function initHote() {
   S = etatInitial();
   if (saved && saved.players && Object.keys(saved.players).length) {
     S.players = saved.players; for (const p of joueurs()) p.on = false;
-    S.mancheStart = saved.mancheStart || {};
+    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {};
     if (saved.phase && saved.phase !== 'lobby' && saved.phase !== 'fin' && saved.mi >= 0) { S.phase = 'reprise'; S.mi = saved.mi; S.ii = saved.ii; }
   }
   setTheme('fete');
@@ -945,7 +1036,7 @@ function initJoueur() {
   document.body.classList.add('phone');
   setTheme('fete');
   renderJoueur();
-  connecterClient(params.get('j'), () => { if (monNom && rejoint) envoyer({ t: 'join', pid, name: monNom }); renderJoueur(true); }, d => {
+  connecterClient(params.get('j'), () => { if (monNom && rejoint) envoyer({ t: 'join', pid, name: monNom }); renderJoueur(); }, d => {
     if (d.t === 'state') {
       C.V = d; C.answered = d.me && d.me.answered;
       if (d.remaining != null) { C.deadline = Date.now() + d.remaining; C.total = d.total; } else C.deadline = 0;
@@ -960,6 +1051,7 @@ function initJoueur() {
       const n = ($('#nom').value || '').trim(); if (!n) { $('#nom').focus(); return; }
       monNom = n.slice(0, 16); LS.set('quizNom', monNom); rejoint = true;
       envoyer({ t: 'join', pid, name: monNom }); vibrate(30); renderJoueur(true);
+      if (!(C.conn && C.conn.open)) setStatut('Connexion à la partie… tu seras ajouté automatiquement');
     } else if (a === 'choix') { if (C.answered) return; C.answered = true; envoyer({ t: 'answer', v: +b.dataset.v }); vibrate(40); renderJoueur(true); }
     else if (a === 'texte') {
       const v = ($('#rep').value || '').trim(); if (!v || C.answered) return;
@@ -984,7 +1076,10 @@ function renderJoueur(force) {
   const k = cleJoueur(V);
   if (!force && k === C.key) return;
   const avant = C.key; C.key = k;
+  const saisi = $('#nom') ? $('#nom').value : null, saisiRep = $('#rep') ? $('#rep').value : null;
   $('#app').innerHTML = htmlJoueur(V);
+  if (saisi && $('#nom')) $('#nom').value = saisi;
+  if (saisiRep && $('#rep')) $('#rep').value = saisiRep;
   if (V && V.phase === 'reveal' && V.reveal && avant !== k) { if (V.reveal.gain > 0) vibrate([80, 40, 80]); else if (V.reveal.participe) vibrate(300); }
   if (V && V.phase === 'buzz' && V.buzz && V.buzz.me && avant !== k) vibrate([200, 80, 200]);
   if (V && V.phase === 'fin' && avant !== k && V.me && V.me.rank === 1) confetti(5000);

@@ -165,10 +165,16 @@ function htmlPanneauEd() {
       <h3>Conclusion (au podium)</h3>
       ${champ('Texte — {gagnant} sera remplacé par le nom du vainqueur', 'cfg.conclusion', 'textarea')}
       ${htmlVoixRec('cfg.conclusionAudio', 'Ma voix pour la conclusion')}
+      <h3>🎵 Jingle de début de manche</h3>
+      <div class="ed-grid">${champ('Jouer le jingle intégré au début de chaque manche', 'cfg.jingle', 'bool')}</div>
+      <button data-e="testjingle">▶ Écouter le jingle intégré</button>
+      ${htmlVoixRec('cfg.jingleAudio', 'Mon propre jingle (remplace le jingle intégré)')}
+      <p class="muted small">Tu peux enregistrer un jingle à la voix ou importer un MP3. Chaque manche peut aussi avoir son jingle spécial (dans la page de la manche).</p>
       <h3>Voix de synthèse (quand il n'y a pas d'enregistrement)</h3>
       <div class="ed-grid">
-        ${champ('Activer la voix de l\'animateur', 'cfg.voix.active', 'bool')}
+        ${champ('Activer la voix de synthèse', 'cfg.voix.active', 'bool')}
         ${champ('Lire à voix haute les questions sans musique', 'cfg.voix.lireQuestions', 'bool')}
+        ${champ('Annoncer un trophée marrant au classement', 'cfg.voix.lireStats', 'bool')}
         <label class="ed-f"><span>Voix utilisée</span><select data-f="cfg.voix.nom"><option value="">Automatique (meilleure trouvée)</option>${voix.map(n => `<option ${ED.cfg.voix.nom === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label class="ed-f"><span>Vitesse</span><input type="range" min="0.6" max="1.4" step="0.05" data-f="cfg.voix.vitesse" data-t="num" value="${ED.cfg.voix.vitesse}"></label>
         <label class="ed-f"><span>Hauteur (grave ↔ aigu)</span><input type="range" min="0.5" max="1.5" step="0.05" data-f="cfg.voix.hauteur" data-t="num" value="${ED.cfg.voix.hauteur}"></label>
@@ -186,6 +192,7 @@ function htmlPanneauEd() {
     </div>
     ${champ('Intro lue au début de la manche', `m.${i}.intro`, 'textarea')}
     ${htmlVoixRec(`m.${i}.introAudio`, 'Ma voix pour l\'intro')}
+    ${htmlVoixRec(`m.${i}.jingleAudio`, 'Jingle spécial pour cette manche (facultatif)')}
     ${htmlGenerateur(i)}
     <h2>Questions (${m.items.length})</h2>
     ${m.items.map((it, k) => htmlQuestion(i, k, normaliserItem(it))).join('')}
@@ -347,7 +354,8 @@ async function clicEd(e) {
     case 'rec': return enregistrer(a);
     case 'recplay': VOIX.stop(); VOIX.speak(null, lire(a)); return;
     case 'recdel': ecrire(a, undefined); break;
-    case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !'); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
+    case 'testjingle': SFX.jingle(); return;
+    case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
     case 'gen': return generer(+a, b);
     case 'export': return exporter();
     case 'defaut':
@@ -453,7 +461,7 @@ async function importer(f) {
   const d = JSON.parse(await f.text());
   if (!d || !Array.isArray(d.manches)) throw new Error('Fichier de sauvegarde invalide');
   for (const [k, data] of Object.entries(d.media || {})) { const b = await (await fetch(data)).blob(); await DB.put(k, b); MEDIA[k] = URL.createObjectURL(b); }
-  ED.cfg = Object.assign({}, d.cfg); delete ED.cfg.spotifyClientId; ED.cfg.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true }, ED.cfg.voix || {});
+  ED.cfg = Object.assign({}, d.cfg); delete ED.cfg.spotifyClientId; ED.cfg.voix = Object.assign({ active: true, nom: '', vitesse: 0.95, hauteur: 0.9, lireQuestions: true, lireStats: true }, ED.cfg.voix || {});
   ED.manches = d.manches; ED.sel = 'cfg';
   sauverEd(); toast('Sauvegarde importée ✅');
 }

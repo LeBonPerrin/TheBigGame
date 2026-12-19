@@ -326,3 +326,13 @@ body[data-theme=manga].phone .ph-top{background:#fff;border-bottom:3px solid #11
 .ed-gen{background:linear-gradient(135deg,rgba(255,45,117,.15),rgba(124,58,237,.18));border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:.8rem 1.1rem;margin:1.2rem 0}
 .ed-gen summary{cursor:pointer;font-weight:800;font-size:1.1rem}
 .ed-gen .b-gen{background:#ffd23f!important;color:#111!important;font-weight:900;padding:.7rem 1.2rem;margin-top:.4rem}
+
+/* trophées marrants */
+.scores .board{flex:1;min-height:0}
+.trophees{display:flex;gap:1.2vw;justify-content:center;margin-top:2vh;flex-wrap:wrap}
+.trophee{display:flex;align-items:center;gap:.8rem;background:var(--card);border:2px solid var(--accent);border-radius:18px;padding:.7rem 1.2rem;max-width:32vw;animation:pop .6s both;animation-delay:calc(1.4s + var(--i)*.5s)}
+.tr-e{font-size:clamp(2rem,3.5vw,3.4rem)}
+.tr-t{font-family:var(--f-titre);color:var(--accent);font-size:clamp(1rem,1.6vw,1.5rem);text-transform:uppercase}
+.tr-d{font-size:clamp(.9rem,1.3vw,1.2rem)}
+.fin .trophees{margin-top:0}
+.adm-sfx button{flex:1 1 30%}
