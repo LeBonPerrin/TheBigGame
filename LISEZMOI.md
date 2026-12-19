@@ -1,0 +1,53 @@
+# 🎤 Le Grand Quiz de Maël — mode d'emploi
+
+## Comment ça marche
+- **Écran principal** (PC branché sur la télé) : `https://TON-PSEUDO.github.io/quiz-anniversaire/`
+  Il affiche le jeu, joue la musique via ton Spotify et fait parler l'animateur.
+- **Joueurs** : ils scannent le QR code affiché sur la télé, tapent leur prénom et jouent sur leur téléphone. Aucune appli à installer.
+- **Télécommande admin** : bouton « 📱 Télécommande » dans la salle d'attente. Tu scannes le QR code avec ton téléphone et tu tapes le code admin (`codeAdmin` dans contenu.js).
+- Les appareils se connectent directement entre eux, il te faut seulement internet. Tu n'as aucun serveur à payer.
+
+## 1. Mettre le jeu en ligne (GitHub Pages, gratuit), environ 5 minutes
+1. Sur github.com : **New repository**, nom `quiz-anniversaire`, en **Public**.
+2. **Add file › Upload files** : glisse **tout le contenu** du dossier (index.html, app.js, style.css, contenu.js, les dossiers js/, images/ et audio/).
+3. **Settings › Pages** : Source = *Deploy from a branch*, Branch = `main` / `(root)`, puis Save.
+4. Après une minute environ, ton jeu est en ligne à `https://TON-PSEUDO.github.io/quiz-anniversaire/`.
+
+## 2. Brancher Spotify, environ 5 minutes
+1. Va sur https://developer.spotify.com/dashboard et clique sur **Create app**.
+2. Remplis :
+   - App name : `Quiz anniversaire` (ce que tu veux)
+   - **Redirect URI** : `https://TON-PSEUDO.github.io/quiz-anniversaire/` (exactement l'adresse du jeu, avec le `/` final)
+   - Coche **Web API** et **Web Playback SDK**
+3. Copie le **Client ID** et colle-le dans `contenu.js` → `spotifyClientId: "..."`, puis re-uploade contenu.js.
+4. Sur l'écran principal, clique sur **🎵 Spotify : se connecter** et connecte-toi avec ton compte Premium.
+5. Clique sur **🎧 Vérifier les musiques**. Chaque morceau est recherché automatiquement, et le bouton « ▶ 8 s » te permet d'écouter le début de l'extrait pour régler les timecodes.
+   - Si la musique ne sort pas du navigateur, ouvre l'appli Spotify sur le PC et choisis-la avec « 🔈 Choisir la sortie Spotify ».
+   - Si la recherche trouve la mauvaise version (live, remix…), ajoute dans contenu.js `lien: "https://open.spotify.com/track/..."` (dans Spotify : clic droit sur le titre › Partager › Copier le lien).
+
+> Spotify limite les applis perso à 5 comptes, mais seul **ton** compte se connecte : tes potes ne touchent pas à Spotify.
+> Plan B sans Spotify : mets des MP3 dans `audio/` et écris `fichier: "audio/titre.mp3"` à la place de artiste/titre.
+
+## 3. Préparer ton contenu (contenu.js)
+Tout se règle dans ce fichier : manches, questions, réponses, timecodes, thèmes, textes de l'animateur. Les explications se trouvent en haut du fichier.
+- `debut: "1:05"` correspond au moment où l'extrait démarre (souvent au refrain, ou juste avant pour que ce soit plus dur).
+- `theme:` peut valoir `fete`, `retro`, `jazz`, `nature`, `manga`, `mystere` ou `battle`.
+- Image zoomée : mets ta photo dans `images/`, puis règle `zoomX` / `zoomY` (le point de départ du zoom, en %) et `zoomDepart` (le grossissement de départ).
+- La 3ᵉ question de la manche « La région et moi » est à compléter avec tes questions perso.
+- Les points : 1000 au maximum par question, moins si on répond lentement. En estimation, le plus proche gagne et la réponse exacte donne un bonus. En finale, tous les points sont ×2.
+
+## 4. La voix de l'animateur
+- Par défaut, c'est la synthèse vocale du navigateur qui lit l'accueil, l'intro de chaque manche, les questions sans musique et la conclusion. Les textes se trouvent dans contenu.js (`accueil`, `intro`, `conclusion`).
+- **Utilise Microsoft Edge sur le PC** : il propose des voix françaises « Natural » beaucoup plus chaleureuses (par exemple Henri ou Rémy). Le bouton « 🗣️ Tester la voix » te dit quelle voix est utilisée, et tu peux en forcer une avec `voix: { nom: "Henri" }`.
+- Pour une vraie voix d'animateur : enregistre-toi (ou un pote à la voix grave 😉), ou génère les intros avec un service de voix de synthèse en choisissant une voix chaleureuse de leur catalogue. Mets ensuite les MP3 dans `audio/` et ajoute `introAudio: "audio/intro-manche1.mp3"` à chaque manche.
+
+## 5. Le soir J
+1. Ouvre le jeu sur le PC (dans Edge) en plein écran (F11), puis clique sur **🔊 Ouvrir le studio**.
+2. Vérifie que Spotify est connecté, puis ouvre la télécommande sur ton téléphone.
+3. Les potes scannent le QR code. Une fois que tout le monde est là, appuie sur **▶ Lancer la partie** sur la télécommande.
+4. Tout se pilote ensuite depuis ton téléphone : Suivant, ✅ Juste / ❌ Faux au buzzer, corriger les réponses écrites, ±100 points, pause musique, sauter à une manche.
+   Au clavier du PC : Espace = suivant · J = juste · F = faux · P = panneau · C = classement.
+
+**Si un téléphone se déconnecte**, il se reconnecte tout seul et garde ses points. **Si tu recharges la page du PC**, la partie reprend là où elle était avec les scores.
+
+**Conseil** : fais une répétition complète la veille, avec 2 téléphones, pour régler le son et les timecodes.
