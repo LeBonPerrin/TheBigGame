@@ -32,7 +32,7 @@
 
 window.CONFIG = {
   titre: "Le Grand Quiz de Maël",
-  spotifyClientId: "",          // ← colle ici le Client ID de ton appli Spotify (voir LISEZMOI)
+  spotifyClientId: "dbc805291b794decbd96da3349a479fe",          // ← colle ici le Client ID de ton appli Spotify (voir LISEZMOI)
   codeAdmin: "2712",            // ← code secret du téléphone admin (change-le !)
   pointsMax: 1000,
   tempsDefaut: 20,              // secondes par question
