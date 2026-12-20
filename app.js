@@ -126,7 +126,7 @@ function setTheme(name) {
 function confetti(ms = 4000) {
   const c = $('#confetti'); if (!c) return;
   const x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
-  const P = Array.from({ length: 200 }, () => ({
+  const P = Array.from({ length: ROLE === 'hote' ? 200 : 70 }, () => ({
     x: Math.random() * c.width, y: -20 - Math.random() * c.height * .6, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4,
     r: 5 + Math.random() * 7, a: Math.random() * 6, va: (Math.random() - .5) * .3, col: `hsl(${Math.random() * 360},90%,60%)`
   }));
@@ -437,6 +437,7 @@ function libelleSuivant() {
     case 'validation': return item() && item().mode === 'merite' ? '🏁 Révéler les gagnants' : '✅ Valider et révéler';
     case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : '🏆 Classement de la manche';
     case 'scores': return S.mi + 1 < MANCHES.length ? '▶ Manche suivante' : '🏆 Podium final';
+    case 'fin': return '🔁 Nouvelle partie (mêmes joueurs)';
     default: return '';
   }
 }
@@ -679,6 +680,7 @@ function commande(cmd, arg) {
       if (S.phase === 'validation') return reveler();
       if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
       if (S.phase === 'scores') return S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : finPartie();
+      if (S.phase === 'fin') return commande('reset', 'garder');
       return;
     case 'relancer': if (S.ii >= 0 && ['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) demarrerItem(S.ii); return;
     case 'passer':
@@ -743,6 +745,7 @@ function commande(cmd, arg) {
       setTimeout(demarrerPeer, 400); renderHote(); toast('Nouveau salon : nouveau QR code 🔁'); return;
     case 'goto': { const n = Number(arg); if (MANCHES[n]) demarrerManche(n); return; }
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
+    case 'terminer': if (!['lobby', 'reprise', 'fin'].includes(S.phase)) { VOIX.stop(); finPartie(); } return;
     case 'qr': S.overlay = S.overlay === 'qr' ? null : 'qr'; broadcast(); return;
     case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players, enTest = S.test; S = etatInitial();
       if (arg === 'garder') { S.players = pl; S.test = enTest; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
@@ -1160,6 +1163,8 @@ function htmlAdmin(v) {
       <button class="b-star" data-cmd="etoile" data-arg="${esc(p.id)}" title="Point mérite">⭐</button><button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
   h += `<details class="adm-salon"><summary>👥 Gestion du salon (renommer, exclure, bannir…)</summary>${htmlSalon(v)}</details>`;
   h += `<div class="adm-sec">Aller à une manche</div><div class="adm-manches">${v.manches.map((t, i) => `<button data-cmd="goto" data-arg="${i}" data-confirm="Aller à la manche ${i + 1} ?">${i + 1}. ${esc(t)}</button>`).join('')}</div>`;
+  if (!['lobby', 'reprise', 'fin'].includes(v.phase)) h += `<div class="adm-row small-b"><button class="b-fin" data-cmd="terminer" data-confirm="Terminer la partie maintenant et afficher le podium ?">🏁 Terminer la partie (podium)</button></div>`;
+  if (v.phase === 'fin') h += `<div class="adm-row small-b"><button data-cmd="reset" data-arg="" data-confirm="Revenir à l'accueil et retirer tous les joueurs ?">🏠 Retour à l'accueil (vider le salon)</button></div>`;
   h += `<div class="adm-row small-b"><button data-cmd="test">${v.test ? '🧪 Quitter le mode test' : '🧪 Mode test (robots)'}</button></div>`;
   h += `<div class="adm-row small-b"><button data-cmd="reset" data-arg="garder" data-confirm="Remettre les scores à zéro (on garde les joueurs) ?">♻️ Rejouer (scores à 0)</button><button data-cmd="reset" data-arg="" data-confirm="Tout effacer, joueurs compris ?">🗑️ Tout effacer</button></div>`;
   return h;
@@ -1293,24 +1298,49 @@ function initHote() {
    ===================================================================== */
 let C = { conn: null, V: null, key: '', deadline: 0, total: 1, answered: false, code: '' };
 function connecterClient(cible, onOpen, onData) {
-  peer = new Peer(undefined, peerOpts());
+  let enCours = false;
   const ouvrir = () => {
+    if (!peer || peer.destroyed || peer.disconnected || !peer.open) return;
+    if (C.conn && C.conn.open) return;
+    if (enCours) return; enCours = true;
     setStatut('Connexion à la partie…');
     const conn = peer.connect(cible, { reliable: true });
     C.conn = conn;
     let ok = false;
-    const t = setTimeout(() => { if (!ok) { try { conn.close(); } catch (e) { } ouvrir(); } }, 8000);
-    conn.on('open', () => { ok = true; clearTimeout(t); setStatut(''); onOpen(); });
-    conn.on('data', onData);
-    conn.on('close', () => { if (C.conn === conn) { setStatut('Connexion perdue, reconnexion…'); setTimeout(ouvrir, 2000); } });
+    const t = setTimeout(() => { enCours = false; if (!ok) { try { conn.close(); } catch (e) { } ouvrir(); } }, 8000);
+    conn.on('open', () => { ok = true; enCours = false; clearTimeout(t); setStatut(''); onOpen(); });
+    conn.on('data', d => { try { onData(d); } catch (e) { console.error(e); } });
+    conn.on('close', () => { if (C.conn === conn) { C.conn = null; setStatut('Connexion perdue, reconnexion…'); setTimeout(ouvrir, 1500); } });
+    conn.on('error', () => { });
   };
-  peer.on('open', ouvrir);
-  peer.on('disconnected', () => setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1500));
-  peer.on('error', e => {
-    if (e.type === 'peer-unavailable') { setStatut('Partie introuvable — l\'écran principal est-il ouvert ?'); }
-    else if (e.type === 'network' || e.type === 'server-error') setStatut('Problème réseau, nouvelle tentative…');
-  });
+  const creerPeer = () => {
+    try { if (peer) peer.destroy(); } catch (e) { }
+    peer = new Peer(undefined, peerOpts());
+    peer.on('open', () => { C.conn = null; ouvrir(); });
+    peer.on('disconnected', () => setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) { } }, 1000));
+    peer.on('error', e => {
+      if (e.type === 'peer-unavailable') setStatut('Partie introuvable — l\'écran principal est-il ouvert ?');
+      else setStatut('Problème réseau, nouvelle tentative…');
+    });
+    peer.on('close', () => { });
+  };
+  // le téléphone revient au premier plan / retrouve le réseau : on vérifie tout de suite
+  const reprendre = () => {
+    if (!peer || peer.destroyed) return creerPeer();
+    if (peer.disconnected) { try { peer.reconnect(); } catch (e) { creerPeer(); } return; }
+    if (!C.conn || !C.conn.open) ouvrir();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { reprendre(); gardeEcran(); } });
+  window.addEventListener('online', reprendre);
+  window.addEventListener('pageshow', reprendre);
+  setInterval(reprendre, 5000);
+  creerPeer();
 }
+// empêche l'écran de se mettre en veille pendant la partie (Android/Chrome)
+let verrouEcran = null;
+async function gardeEcran() { try { if ('wakeLock' in navigator && !document.hidden && (!verrouEcran || verrouEcran.released)) verrouEcran = await navigator.wakeLock.request('screen'); } catch (e) { } }
+// filet de sécurité : une erreur d'affichage ne doit jamais bloquer le téléphone
+window.addEventListener('error', () => { if (ROLE !== 'hote') { try { C.key = ''; setTimeout(() => ROLE === 'joueur' ? renderJoueur(true) : null, 300); } catch (e) { } } });
 function setStatut(t) {
   let s = $('#statut');
   if (!s) { s = document.createElement('div'); s.id = 'statut'; s.className = 'statut'; document.body.appendChild(s); }
@@ -1321,9 +1351,10 @@ function envoyer(o) { try { C.conn && C.conn.open && C.conn.send(o); } catch (e)
 /* ---------- joueur ---------- */
 let pid = LS.get('quizPid', null); if (!pid) { pid = rid(10); LS.set('quizPid', pid); }
 let monNom = LS.get('quizNom', '');
-let rejoint = false;
+let rejoint = ROLE === 'joueur' && LS.get('quizRejoint', null) === params.get('j') && !!monNom;
 
 function initJoueur() {
+  if (/\bGSA\/|; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent)) setTimeout(() => toast('💡 Conseil : ouvre ce lien dans Chrome (menu ⋮ › Ouvrir dans le navigateur) pour éviter les déconnexions', 9000), 1500);
   document.body.classList.add('phone');
   setTheme('fete');
   renderJoueur();
@@ -1335,15 +1366,15 @@ function initJoueur() {
       if (d.etoile && d.etoile.id !== C.etoileId) { C.etoileId = d.etoile.id; if (d.etoile.me) { toast(`⭐ Point mérite ! +${d.etoile.pts}`, 4000); vibrate([100, 50, 100, 50, 200]); confetti(2000); } else toast(`⭐ ${d.etoile.name} reçoit un point mérite !`); }
       renderJoueur();
     } else if (d.t === 'info') { C.titre = d.titre; document.title = d.titre; renderJoueur(true);
-    } else if (d.t === 'banni') { rejoint = false; C.V = null; C.banni = true; $('#app').innerHTML = `<div class="ph-center"><div class="ph-big">🚫</div><h2>Tu as été exclu de la partie</h2><p class="muted">Demande à l'animateur si c'est une erreur.</p></div>`;
-    } else if (d.t === 'kicked') { rejoint = false; C.V = null; renderJoueur(true); toast('Tu as été retiré de la partie'); }
+    } else if (d.t === 'banni') { rejoint = false; LS.del('quizRejoint'); C.V = null; C.banni = true; $('#app').innerHTML = `<div class="ph-center"><div class="ph-big">🚫</div><h2>Tu as été exclu de la partie</h2><p class="muted">Demande à l'animateur si c'est une erreur.</p></div>`;
+    } else if (d.t === 'kicked') { rejoint = false; LS.del('quizRejoint'); C.V = null; renderJoueur(true); toast('Tu as été retiré de la partie'); }
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-j]'); if (!b) return;
     const a = b.dataset.j;
     if (a === 'join') {
       const n = ($('#nom').value || '').trim(); if (!n) { $('#nom').focus(); return; }
-      monNom = n.slice(0, 16); LS.set('quizNom', monNom); rejoint = true;
+      monNom = n.slice(0, 16); LS.set('quizNom', monNom); rejoint = true; LS.set('quizRejoint', params.get('j')); gardeEcran();
       envoyer({ t: 'join', pid, name: monNom }); vibrate(30); renderJoueur(true);
       if (!(C.conn && C.conn.open)) setStatut('Connexion à la partie… tu seras ajouté automatiquement');
     } else if (a === 'choix') { if (C.answered) return; C.answered = true; envoyer({ t: 'answer', v: +b.dataset.v }); vibrate(40); renderJoueur(true); }

@@ -412,3 +412,9 @@ body[data-theme=jungle]::before{content:"";position:fixed;inset:-10% -5% auto;he
 .ovl-qr p{font-size:clamp(1rem,1.8vw,1.6rem);opacity:.8}
 .b-qr{width:100%;margin:.4rem 0;background:rgba(77,171,255,.25)!important;padding:.8rem!important;border-radius:12px;font-weight:700}
 .b-qr.on{background:#4dabff!important;color:#111}
+.b-fin{background:rgba(255,210,63,.25)!important}
+/* téléphones : effets allégés pour les petits appareils */
+body.phone #deco span{animation-duration:30s!important}
+body.phone .card,body.phone .ph-top{backdrop-filter:none}
+body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[data-theme=retro]::before,body.phone[data-theme=jungle]::before{animation:none}
+@media (prefers-reduced-motion:reduce){#deco{display:none}}
