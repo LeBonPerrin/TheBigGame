@@ -763,6 +763,21 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
+          "artiste": "Smiley",
+          "titre": "T'oublier",
+          "lien": "https://open.spotify.com/track/7IsG5C0o01qkT2mXaHZoUM",
+          "debut": "0:00"
+        },
+        "reponse": "Smiley – T'oublier",
+        "accepte": [
+          "smiley",
+          "oublier"
+        ]
+      },
+      {
+        "mode": "ecrit",
+        "question": "Artiste ou titre ?",
+        "musique": {
           "artiste": "Magic System",
           "titre": "Premier gaou",
           "debut": "0:00"
