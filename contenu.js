@@ -427,7 +427,7 @@ window.MANCHES = [
     ]
   },
   {
-    "titre": "Buzzer – Rap FR, électro & tubes",
+    "titre": "Buzzer – Rap FR, électro, films & tubes",
     "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
     "theme": "battle",
     "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
@@ -523,6 +523,64 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
+        "question": "🎬 Films & séries : quelle série ?",
+        "musique": {
+          "artiste": "Rodrigo Amarante",
+          "titre": "Tuyo (Narcos Theme)",
+          "debut": "0:00",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/6Dc2tCivms1s2X9myWe4ni"
+        },
+        "reponse": "Narcos (Rodrigo Amarante – Tuyo)"
+      },
+      {
+        "mode": "buzzer",
+        "question": "🎬 Films & séries : quel film ?",
+        "musique": {
+          "artiste": "Céline Dion",
+          "titre": "My Heart Will Go On",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Titanic (Céline Dion – My Heart Will Go On)"
+      },
+      {
+        "mode": "buzzer",
+        "question": "🎬 Films & séries : quelle série ?",
+        "musique": {
+          "artiste": "Manu Pilas",
+          "titre": "Bella Ciao",
+          "debut": "0:00",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/3ISMDCuo2KDOC64nXz0Vah"
+        },
+        "reponse": "La casa de papel (Bella Ciao)"
+      },
+      {
+        "mode": "buzzer",
+        "question": "🎬 Films & séries : quelle série ?",
+        "musique": {
+          "artiste": "The Rembrandts",
+          "titre": "I'll Be There For You",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Friends (The Rembrandts – I'll Be There For You)"
+      },
+      {
+        "mode": "buzzer",
+        "question": "🎬 Films & séries : quelle série ?",
+        "musique": {
+          "artiste": "Ramin Djawadi",
+          "titre": "Main Titles",
+          "debut": "0:00",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/4cKmnSLAhwxaWKXQhfz5Ju"
+        },
+        "reponse": "Game of Thrones (générique)"
+      },
+      {
+        "mode": "buzzer",
         "question": "Rap français",
         "musique": {
           "artiste": "PNL",
@@ -543,17 +601,6 @@ window.MANCHES = [
           "lien": "https://open.spotify.com/track/5HerMpAegwiAAFOIXNCxED"
         },
         "reponse": "Naps – En détente"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Électro",
-        "musique": {
-          "artiste": "Avicii",
-          "titre": "Levels",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Avicii – Levels"
       },
       {
         "mode": "buzzer",
@@ -587,28 +634,6 @@ window.MANCHES = [
           "duree": 40
         },
         "reponse": "Afrojack – Take Over Control"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Rap français",
-        "musique": {
-          "artiste": "Ninho",
-          "titre": "Lettre à une femme",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Ninho – Lettre à une femme"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Années 90",
-        "musique": {
-          "artiste": "Corona",
-          "titre": "The Rhythm of the Night",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Corona – The Rhythm of the Night"
       },
       {
         "mode": "buzzer",
