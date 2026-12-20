@@ -743,6 +743,7 @@ function commande(cmd, arg) {
       setTimeout(demarrerPeer, 400); renderHote(); toast('Nouveau salon : nouveau QR code 🔁'); return;
     case 'goto': { const n = Number(arg); if (MANCHES[n]) demarrerManche(n); return; }
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
+    case 'qr': S.overlay = S.overlay === 'qr' ? null : 'qr'; broadcast(); return;
     case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players, enTest = S.test; S = etatInitial();
       if (arg === 'garder') { S.players = pl; S.test = enTest; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
       setTheme('fete'); broadcast(); return;
@@ -854,7 +855,7 @@ function vueAdmin() {
     answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, etoiles: a.etoiles || 0, s: (a.ms / 1000).toFixed(1) })),
     buzz: S.phase === 'buzz' ? { name: (S.players[S.buzz.who] || {}).name } : null,
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
-    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot })), nbBannis: (S.bannis || []).length,
+    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot })), nbBannis: (S.bannis || []).length, overlay: S.overlay,
     nbRep: Object.keys(S.answers).length, nbOn: connectes().length,
     spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test
   };
@@ -927,7 +928,8 @@ function renderHote() {
   if (k !== lastHostKey) {
     lastHostKey = k;
     $('#app').innerHTML = (S.test ? '<div class="bandeau-test">🧪 MODE TEST</div>' : '') + htmlHote()
-      + (S.flash ? `<div class="flash-merite"><div class="fm-e">⭐</div><div class="fm-t">Point mérite !</div><div class="fm-n" style="--c:${(S.players[S.flash.pid] || {}).color}">${esc(S.flash.name)}</div><div class="fm-p">+${S.flash.pts}</div></div>` : '') + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '');
+      + (S.flash ? `<div class="flash-merite"><div class="fm-e">⭐</div><div class="fm-t">Point mérite !</div><div class="fm-n" style="--c:${(S.players[S.flash.pid] || {}).color}">${esc(S.flash.name)}</div><div class="fm-p">+${S.flash.pts}</div></div>` : '') + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '')
+      + (S.overlay === 'qr' && !['lobby', 'reprise'].includes(S.phase) ? `<div class="ovl-qr"><h2>📱 Rejoindre la partie</h2><div class="qr">${qrSvg(baseUrl() + '?j=' + hostId + extraParams())}</div><p>Scanne pour (re)rejoindre — ton score est gardé si tu reprends le même téléphone</p></div>` : '');
     apresRenduHote();
   }
   const a = $('#answered');
@@ -1140,6 +1142,7 @@ function htmlAdmin(v) {
   if (it) h += `<div class="adm-secret"><div class="muted small">Question</div><div>${esc(it.question)}</div>
       <div class="muted small">Réponse</div><div class="rep">${esc(it.reponse)}</div>${it.musique ? `<div class="muted small">🎵 ${esc(it.musique)}</div>` : ''}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="pause">⏸ Pause</button><button data-cmd="play">▶ Lecture</button><button data-cmd="replay">🔁 Rejouer</button><button data-cmd="voix">🤫 Voix</button><button data-cmd="classement">📊</button></div>`;
+  h += `<button class="b-qr ${v.overlay === 'qr' ? 'on' : ''}" data-cmd="qr">${v.overlay === 'qr' ? '✖ Masquer le QR code' : '📱 Afficher le QR code à la télé'}</button>`;
   h += `<div class="adm-sec">🎺 Ambiance</div><div class="adm-row small-b adm-sfx"><button data-cmd="sfx" data-arg="roulement">🥁 Roulement</button><button data-cmd="sfx" data-arg="applaudissements">👏 Bravo</button><button data-cmd="sfx" data-arg="trombone">🎺 Raté</button><button data-cmd="sfx" data-arg="klaxon">📯 Klaxon</button><button data-cmd="sfx" data-arg="tada">✨ Tada</button><button data-cmd="sfx" data-arg="jingle">🎵 Jingle</button></div>`;
   if (v.locked && v.locked.length) h += `<div class="muted small">Éliminés au buzzer : ${v.locked.map(esc).join(', ')}</div>`;
   if (v.answers.length && (v.phase === 'question' || v.phase === 'validation' || v.phase === 'reveal')) {
@@ -1241,7 +1244,7 @@ function actionHote(b) {
   else if (h === 'voix') { VOIX.pick(); VOIX.speak(CFG.accueil || 'Bonsoir et bienvenue !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut') + ' — ' + VOIX.liste().length + ' voix françaises dispo', 6000); }
   else if (h === 'admin') {
     const url = baseUrl() + '?a=' + hostId + extraParams();
-    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement</p>`);
+    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement · Q = QR code</p>`);
   }
   else if (h === 'salon') ouvrirSalon();
   else if (h === 'test') { if (S.test || joueurs().length === 0 || confirm('Ajouter 3 robots à la partie pour tester ?')) modeTest(!S.test); }
@@ -1270,6 +1273,7 @@ function initHote() {
     else if (k === 'f') commande('faux');
     else if (k === 'p') { panelOpen = !panelOpen; renderPanneau(); }
     else if (k === 'c') commande('classement');
+    else if (k === 'q') commande('qr');
     else if (k === 'escape') fermerOverlay();
   });
   // écran d'accueil : un clic est nécessaire pour autoriser le son et la voix
