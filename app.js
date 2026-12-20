@@ -849,6 +849,7 @@ function demarrerPeer() {
   peer.on('open', () => { peerReady = true; lastHostKey = ''; renderHote(); });
   peer.on('connection', conn => {
     CONNS.set(conn, { role: null, pid: null });
+    conn.on('open', () => { try { conn.send({ t: 'info', titre: CFG.titre }); } catch (e) { } });
     conn.on('data', d => onMessage(conn, d));
     conn.on('close', () => {
       const i = CONNS.get(conn); CONNS.delete(conn);
@@ -891,6 +892,7 @@ function cleHote() {
   return [S.phase, S.mi, S.ii, S.run, S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
 }
 function renderHote() {
+  if (document.title !== CFG.titre) document.title = CFG.titre;
   const k = cleHote();
   if (k !== lastHostKey) {
     lastHostKey = k;
@@ -1269,11 +1271,12 @@ function initJoueur() {
   renderJoueur();
   connecterClient(params.get('j'), () => { if (monNom && rejoint) envoyer({ t: 'join', pid, name: monNom }); renderJoueur(); }, d => {
     if (d.t === 'state') {
-      C.V = d; C.answered = d.me && d.me.answered;
+      C.V = d; C.answered = d.me && d.me.answered; if (d.titre) document.title = d.titre;
       if (d.remaining != null) { C.deadline = Date.now() + d.remaining; C.total = d.total; } else C.deadline = 0;
       if (d.buzz) C.buzzUntil = Date.now() + d.buzz.remaining;
       if (d.etoile && d.etoile.id !== C.etoileId) { C.etoileId = d.etoile.id; if (d.etoile.me) { toast(`⭐ Point mérite ! +${d.etoile.pts}`, 4000); vibrate([100, 50, 100, 50, 200]); confetti(2000); } else toast(`⭐ ${d.etoile.name} reçoit un point mérite !`); }
       renderJoueur();
+    } else if (d.t === 'info') { C.titre = d.titre; document.title = d.titre; renderJoueur(true);
     } else if (d.t === 'kicked') { rejoint = false; C.V = null; renderJoueur(true); toast('Tu as été retiré de la partie'); }
   });
   document.addEventListener('click', e => {
@@ -1322,7 +1325,7 @@ function htmlJoueur(V) {
   if (!rejoint || !V || !V.me) return `
     <div class="ph-join">
       <div class="ph-logo">🎤</div>
-      <h1 class="titre-jeu">${esc(V ? V.titre : CFG.titre)}</h1>
+      <h1 class="titre-jeu">${esc(V ? V.titre : (C.titre || ''))}</h1>
       <input id="nom" maxlength="16" placeholder="Ton prénom" value="${esc(monNom)}" autocomplete="off">
       <button class="b-next" data-j="join">C'est parti !</button>
     </div>`;
