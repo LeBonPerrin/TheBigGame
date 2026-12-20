@@ -280,6 +280,23 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
+        "question": "Quel est ce titre de Daft Punk ? (années 2010)",
+        "musique": {
+          "artiste": "Daft Punk",
+          "titre": "Giorgio by Moroder",
+          "lien": "https://open.spotify.com/track/0oks4FnzhNp5QPTZtoet7c",
+          "debut": "1:40"
+        },
+        "choix": [
+          "Get Lucky",
+          "Instant Crush",
+          "Giorgio by Moroder",
+          "Lose Yourself to Dance"
+        ],
+        "reponse": 2
+      },
+      {
+        "mode": "choix",
         "question": "Quel est ce titre ? (années 2010)",
         "musique": {
           "artiste": "GIMS",
@@ -461,6 +478,17 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
+        "question": "Années 60",
+        "musique": {
+          "artiste": "France Gall",
+          "titre": "Poupée de cire, poupée de son",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "France Gall – Poupée de cire, poupée de son"
+      },
+      {
+        "mode": "buzzer",
         "question": "Variété française",
         "musique": {
           "artiste": "Michel Sardou",
@@ -506,6 +534,18 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "Naps",
+          "titre": "En détente",
+          "debut": "0:00",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/5HerMpAegwiAAFOIXNCxED"
+        },
+        "reponse": "Naps – En détente"
+      },
+      {
+        "mode": "buzzer",
         "question": "Électro",
         "musique": {
           "artiste": "Avicii",
@@ -525,6 +565,17 @@ window.MANCHES = [
           "duree": 40
         },
         "reponse": "Aya Nakamura – Djadja"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Années 70",
+        "musique": {
+          "artiste": "Boney M.",
+          "titre": "Rasputin",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Boney M. – Rasputin"
       },
       {
         "mode": "buzzer",
@@ -663,6 +714,20 @@ window.MANCHES = [
         "accepte": [
           "sinclar",
           "love generation"
+        ]
+      },
+      {
+        "mode": "ecrit",
+        "question": "Artiste ou titre ? (années 70)",
+        "musique": {
+          "artiste": "Joe Dassin",
+          "titre": "L'été indien",
+          "debut": "0:00"
+        },
+        "reponse": "Joe Dassin – L'été indien",
+        "accepte": [
+          "dassin",
+          "ete indien"
         ]
       },
       {
