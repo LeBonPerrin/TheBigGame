@@ -117,6 +117,7 @@ function htmlCote() {
   return `<h2>✏️ Paramètres du jeu</h2>
     <button class="ed-nav ${s === 'cfg' ? 'on' : ''}" data-e="sel" data-a="cfg">⚙️ Réglages généraux</button>
     <button class="ed-nav ${s === 'voix' ? 'on' : ''}" data-e="sel" data-a="voix">🎙️ Voix de l'animateur</button>
+    <button class="ed-nav ${s === 'piques' ? 'on' : ''}" data-e="sel" data-a="piques">💬 Piques entre les manches</button>
     <div class="ed-sec">Manches (ordre de jeu)</div>
     ${ED.manches.map((m, i) => `<div class="ed-mi ${s === i ? 'on' : ''}">
       <button class="ed-nav" data-e="sel" data-a="${i}"><b>${i + 1}. ${esc(m.titre || 'Sans titre')}</b><small>${m.items.length} question${m.items.length > 1 ? 's' : ''} · ${esc(THEMES_NOMS[m.theme] || 'Fête 🎉')}${m.multiplicateur > 1 ? ' · ×' + m.multiplicateur : ''}</small></button>
@@ -133,6 +134,7 @@ function htmlCote() {
 function champ(label, path, type = 'text', extra = '') {
   const v = lire(path);
   if (type === 'textarea') return `<label class="ed-f"><span>${label}</span><textarea data-f="${path}" rows="3" ${extra}>${esc(v ?? '')}</textarea></label>`;
+  if (type === 'boolDef') return `<label class="ed-f ed-chk"><input type="checkbox" data-f="${path}" data-t="bool" data-r="1" ${v === false ? '' : 'checked'}><span>${label}</span></label>`;
   if (type === 'bool') return `<label class="ed-f ed-chk"><input type="checkbox" data-f="${path}" data-t="bool" ${v ? 'checked' : ''}><span>${label}</span></label>`;
   return `<label class="ed-f"><span>${label}</span><input type="${type === 'num' ? 'number' : 'text'}" data-f="${path}" ${type === 'num' ? 'data-t="num"' : ''} value="${esc(v ?? '')}" ${extra}></label>`;
 }
@@ -193,6 +195,19 @@ function htmlPanneauEd() {
       <button data-e="testvoix">🔊 Tester la voix de synthèse</button>
       <p class="muted">${voix.length} voix françaises sur ce PC. Astuce : Microsoft Edge propose des voix « Natural » plus naturelles.</p>`;
   }
+  if (s === 'piques') return `<h1>💬 Piques entre les manches</h1>
+    <div class="ed-info">Après chaque manche, 3 trophées tirés au sort s'affichent sous le classement (4 au podium final). Pour chaque trophée, une phrase est choisie au hasard dans ta liste. <b>Une phrase par ligne.</b> Les mots entre accolades sont remplacés automatiquement.</div>
+    ${TROPHEES_INFO.map(([k, em, titre, quand, vars]) => {
+      const perso = ED.cfg.piques && Array.isArray(ED.cfg.piques[k]) && ED.cfg.piques[k].length;
+      const actif = !(ED.cfg.trophees && ED.cfg.trophees[k] === false);
+      return `<div class="ed-q ${actif ? '' : 'ed-off'}">
+        <div class="ed-qh"><span class="ed-tr-e">${em}</span><b>${esc(titre)}</b><span class="muted small">— ${esc(quand)}</span>
+          <span class="ed-qa">${champ('Actif', `cfg.trophees.${k}`, 'boolDef')}</span></div>
+        <div class="muted small">Variables : ${esc(vars)}</div>
+        <textarea data-f="cfg.piques.${k}" data-t="lignes" rows="${Math.max(3, (perso ? ED.cfg.piques[k] : PIQUES[k]).length + 1)}">${esc((perso ? ED.cfg.piques[k] : PIQUES[k]).join('\n'))}</textarea>
+        <div class="adm-row"><button data-e="apercu" data-a="${k}">🎲 Aperçu</button>${perso ? `<button data-e="piquedef" data-a="${k}">↺ Phrases d'origine</button>` : '<span class="muted small">Phrases d\'origine</span>'}</div>
+      </div>`;
+    }).join('')}`;
   const i = s, m = ED.manches[i]; if (!m) return '';
   return `<div class="ed-titre"><h1>Manche ${i + 1}</h1><button class="ed-danger" data-e="mdel" data-a="${i}">🗑 Supprimer la manche</button></div>
     <div class="ed-grid">
@@ -300,6 +315,7 @@ function appliquerChamp(t, rerendre) {
   if (t.dataset.t === 'num') v = v === '' ? undefined : Number(v);
   else if (t.dataset.t === 'bool') v = t.checked;
   else if (t.dataset.t === 'liste') v = v.split(',').map(x => x.trim()).filter(Boolean);
+  else if (t.dataset.t === 'lignes') { v = v.split('\n').map(x => x.trim()).filter(Boolean); if (!v.length) v = undefined; }
   ecrire(t.dataset.f, v);
   if (/\.mode$/.test(t.dataset.f)) normaliserItem(lire(t.dataset.f.replace(/\.mode$/, '')));
   sauverEd();
@@ -345,7 +361,7 @@ async function clicEd(e) {
   SFX.init(); SP.activate();
   const M = ED.manches;
   switch (act) {
-    case 'sel': ED.sel = a === 'cfg' || a === 'voix' ? a : Number(a); MUSIC.stop(); $('#edmain') && ($('#edmain').scrollTop = 0); return rendreEd();
+    case 'sel': ED.sel = ['cfg', 'voix', 'piques'].includes(a) ? a : Number(a); MUSIC.stop(); $('#edmain') && ($('#edmain').scrollTop = 0); return rendreEd();
     case 'fermer': return fermerEditeur();
     case 'madd': M.push({ titre: 'Nouvelle manche', sousTitre: '', theme: 'fete', intro: '', items: [{ mode: 'choix', question: 'Nouvelle question', choix: ['Réponse A', 'Réponse B', 'Réponse C', 'Réponse D'], reponse: 0 }] }); ED.sel = M.length - 1; break;
     case 'mup': case 'mdown': { const i = +a, j = act === 'mup' ? i - 1 : i + 1; if (j < 0 || j >= M.length) return; [M[i], M[j]] = [M[j], M[i]]; if (ED.sel === i) ED.sel = j; else if (ED.sel === j) ED.sel = i; break; }
@@ -368,6 +384,12 @@ async function clicEd(e) {
     case 'rec': return enregistrer(a);
     case 'recplay': VOIX.stop(); VOIX.speak(null, lire(a), null, true); return;
     case 'recdel': ecrire(a, undefined); break;
+    case 'apercu': {
+      const L = (ED.cfg.piques && ED.cfg.piques[a] && ED.cfg.piques[a].length) ? ED.cfg.piques[a] : PIQUES[a];
+      const ex = { n: 'Kevin', t: '2,4', x: 3, s: 's', v: '3000', r: '1606 m' };
+      toast(L[Math.floor(Math.random() * L.length)].replace(/\{(\w)\}/g, (_, k) => ex[k] ?? ''), 5000); return;
+    }
+    case 'piquedef': if (ED.cfg.piques) delete ED.cfg.piques[a]; break;
     case 'testjingle': SFX.jingle(); return;
     case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
     case 'gen': return generer(+a, b);

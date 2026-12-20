@@ -603,8 +603,21 @@ const PIQUES = {
     '+{x} pour {n} sur cette manche. Ça sent le hold-up.',
     '{n} a pris {x} points en une manche. Les autres, réveillez-vous.']
 };
+const TROPHEES_INFO = [
+  ['flash', '⚡', 'Flash', 'la réponse juste la plus rapide', '{n} = prénom · {t} = secondes'],
+  ['sniper', '🎯', 'Sniper', 'le plus de bonnes réponses', '{n} = prénom · {x} = nombre de bonnes réponses'],
+  ['feu', '🔥', 'En feu', 'la plus longue série (3 ou plus)', '{n} = prénom · {x} = longueur de la série'],
+  ['kamikaze', '💥', 'Kamikaze du buzzer', 'le plus de buzz ratés', '{n} = prénom · {x} = buzz ratés · {s} = « s » si plusieurs'],
+  ['tortue', '🐢', 'La tortue', 'le plus lent en moyenne', '{n} = prénom · {t} = secondes en moyenne'],
+  ['acote', '🙈', 'Complètement à côté', 'la pire estimation', '{n} = prénom · {v} = sa réponse · {r} = la bonne réponse'],
+  ['touriste', '😴', 'Le touriste', 'le plus de questions sans répondre', '{n} = prénom · {x} = questions ratées · {s} = « s » si plusieurs'],
+  ['lanterne', '🏮', 'Lanterne rouge', 'le dernier du classement', '{n} = prénom'],
+  ['remontada', '📈', 'Remontada', 'le plus de points gagnés sur la manche (hors leader)', '{n} = prénom · {x} = points gagnés']
+];
+const tropheeActif = cle => !(CFG.trophees && CFG.trophees[cle] === false);
+function phrasesDe(cle) { const p = CFG.piques && CFG.piques[cle]; return Array.isArray(p) && p.length ? p : PIQUES[cle]; }
 function pique(cle, vars) {
-  const L = PIQUES[cle], t = L[Math.floor(Math.random() * L.length)];
+  const L = phrasesDe(cle), t = L[Math.floor(Math.random() * L.length)];
   return t.replace(/\{(\w)\}/g, (_, k) => vars[k] ?? '');
 }
 function calculerTrophees() {
@@ -612,22 +625,22 @@ function calculerTrophees() {
   const max = (f, filtre = () => true) => { let best = null; for (const [pid, st] of E) { if (!filtre(st)) continue; const v = f(st); if (v != null && (best == null || v > best.v)) best = { pid, v, st }; } return best; };
   const T = [], pl = x => x > 1 ? 's' : '';
   const flash = max(st => st.rapide == null ? null : -st.rapide);
-  if (flash) T.push({ e: '⚡', t: 'Flash', d: pique('flash', { n: nomDe(flash.pid), t: sec(-flash.v) }) });
+  if (flash && tropheeActif('flash')) T.push({ e: '⚡', t: 'Flash', d: pique('flash', { n: nomDe(flash.pid), t: sec(-flash.v) }) });
   const sniper = max(st => st.bonnes, st => st.bonnes > 1);
-  if (sniper) T.push({ e: '🎯', t: 'Sniper', d: pique('sniper', { n: nomDe(sniper.pid), x: sniper.v }) });
+  if (sniper && tropheeActif('sniper')) T.push({ e: '🎯', t: 'Sniper', d: pique('sniper', { n: nomDe(sniper.pid), x: sniper.v }) });
   const feu = max(st => st.serieMax, st => st.serieMax >= 3);
-  if (feu) T.push({ e: '🔥', t: 'En feu', d: pique('feu', { n: nomDe(feu.pid), x: feu.v }) });
+  if (feu && tropheeActif('feu')) T.push({ e: '🔥', t: 'En feu', d: pique('feu', { n: nomDe(feu.pid), x: feu.v }) });
   const kami = max(st => st.buzzFaux, st => st.buzzFaux >= 1);
-  if (kami) T.push({ e: '💥', t: 'Kamikaze du buzzer', d: pique('kamikaze', { n: nomDe(kami.pid), x: kami.v, s: pl(kami.v) }) });
+  if (kami && tropheeActif('kamikaze')) T.push({ e: '💥', t: 'Kamikaze du buzzer', d: pique('kamikaze', { n: nomDe(kami.pid), x: kami.v, s: pl(kami.v) }) });
   const tortue = max(st => st.ms / st.n, st => st.n >= 2);
-  if (tortue && E.length > 1) T.push({ e: '🐢', t: 'La tortue', d: pique('tortue', { n: nomDe(tortue.pid), t: sec(tortue.v) }) });
+  if (tortue && E.length > 1 && tropheeActif('tortue')) T.push({ e: '🐢', t: 'La tortue', d: pique('tortue', { n: nomDe(tortue.pid), t: sec(tortue.v) }) });
   const cote = max(st => st.pire ? st.pire.ecart : null, st => st.pire && st.pire.ecart > 0.15);
-  if (cote) T.push({ e: '🙈', t: 'Complètement à côté', d: pique('acote', { n: nomDe(cote.pid), v: cote.st.pire.v, r: cote.st.pire.rep }) });
+  if (cote && tropheeActif('acote')) T.push({ e: '🙈', t: 'Complètement à côté', d: pique('acote', { n: nomDe(cote.pid), v: cote.st.pire.v, r: cote.st.pire.rep }) });
   const tour = max(st => st.rate, st => st.rate >= 2);
-  if (tour) T.push({ e: '😴', t: 'Le touriste', d: pique('touriste', { n: nomDe(tour.pid), x: tour.v, s: pl(tour.v) }) });
+  if (tour && tropheeActif('touriste')) T.push({ e: '😴', t: 'Le touriste', d: pique('touriste', { n: nomDe(tour.pid), x: tour.v, s: pl(tour.v) }) });
   const c = classement();
-  if (c.length >= 3) T.push({ e: '🏮', t: 'Lanterne rouge', d: pique('lanterne', { n: c[c.length - 1].name }) });
-  if (S.phase !== 'fin' && c.length >= 3) {
+  if (c.length >= 3 && tropheeActif('lanterne')) T.push({ e: '🏮', t: 'Lanterne rouge', d: pique('lanterne', { n: c[c.length - 1].name }) });
+  if (S.phase !== 'fin' && c.length >= 3 && tropheeActif('remontada')) {
     let best = null; for (const p of c.slice(1)) { const d = p.score - (S.mancheStart[p.id] ?? 0); if (d > 0 && (!best || d > best.d)) best = { p, d }; }
     const leaderDelta = c[0].score - (S.mancheStart[c[0].id] ?? 0);
     if (best && best.d > leaderDelta) T.push({ e: '📈', t: 'Remontada', d: pique('remontada', { n: best.p.name, x: best.d }) });
