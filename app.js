@@ -402,7 +402,7 @@ function etatInitial() {
 }
 function sauver() {
   const { players, mi, ii, phase } = S;
-  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test });
+  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [] });
 }
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
@@ -721,10 +721,26 @@ function commande(cmd, arg) {
     case 'replay': if (it && it.musique) MUSIC.start(it.musique); return;
     case 'voix': VOIX.stop(); return;
     case 'pts': { const [pid, d] = String(arg).split(':'); if (S.players[pid]) { S.players[pid].score += Number(d); broadcast(); } return; }
-    case 'kick': {
-      for (const [c, i] of CONNS) if (i.pid === arg) { try { c.send({ t: 'kicked' }); } catch (e) { } i.pid = null; i.role = null; }
-      delete S.players[arg]; broadcast(); return;
+    case 'kick': case 'ban': {
+      for (const [c, i] of CONNS) if (i.pid === arg) { try { c.send({ t: cmd === 'ban' ? 'banni' : 'kicked' }); } catch (e) { } i.pid = null; i.role = null; }
+      if (cmd === 'ban') (S.bannis || (S.bannis = [])).push(arg);
+      delete S.players[arg]; if (S.stats) delete S.stats[arg]; delete S.answers[arg]; broadcast(); return;
     }
+    case 'renommer': {
+      const k = String(arg).indexOf(':'), pid = String(arg).slice(0, k), nom = String(arg).slice(k + 1).trim().slice(0, 16);
+      if (S.players[pid] && nom) { S.players[pid].name = nom; broadcast(); } return;
+    }
+    case 'vider':
+      for (const [c, i] of CONNS) if (i.role === 'joueur') { try { c.send({ t: 'kicked' }); } catch (e) { } i.pid = null; i.role = null; }
+      S.players = {}; S.stats = {}; S.answers = {}; S.test = false; broadcast(); return;
+    case 'debannir': S.bannis = []; broadcast(); return;
+    case 'nouveausalon':
+      MUSIC.stop(); VOIX.stop();
+      for (const [c] of CONNS) { try { c.send({ t: 'kicked' }); } catch (e) { } }
+      S = etatInitial(); setTheme('fete'); LS.del('quizHostId'); LS.del('quizState');
+      peerReady = false; lastHostKey = ''; CONNS.clear();
+      try { peer.destroy(); } catch (e) { }
+      setTimeout(demarrerPeer, 400); renderHote(); toast('Nouveau salon : nouveau QR code 🔁'); return;
     case 'goto': { const n = Number(arg); if (MANCHES[n]) demarrerManche(n); return; }
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
     case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players, enTest = S.test; S = etatInitial();
@@ -776,6 +792,7 @@ function robotsJouent() {
 function traiter(info, d, conn) {
   if (d.t === 'join') {
     const pid = String(d.pid || '').slice(0, 20); if (!pid) return;
+    if (S.bannis && S.bannis.includes(pid)) { try { conn && conn.send({ t: 'banni' }); } catch (e) { } return; }
     let name = String(d.name || '').trim().slice(0, 16) || 'Joueur';
     for (const [c, i] of CONNS) if (c !== conn && i.pid === pid) { i.pid = null; i.role = null; }
     const pris = joueurs().some(p => p.id !== pid && norm(p.name) === norm(name));
@@ -837,7 +854,7 @@ function vueAdmin() {
     answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, etoiles: a.etoiles || 0, s: (a.ms / 1000).toFixed(1) })),
     buzz: S.phase === 'buzz' ? { name: (S.players[S.buzz.who] || {}).name } : null,
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
-    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color })),
+    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot })), nbBannis: (S.bannis || []).length,
     nbRep: Object.keys(S.answers).length, nbOn: connectes().length,
     spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test
   };
@@ -923,6 +940,7 @@ function renderHote() {
     d.innerHTML = `✔ <b>${esc(p.name)}</b> a répondu`; box.appendChild(d); SFX.tone(1180, .08, 'triangle', .08);
   }
   renderPanneau();
+  majSalon();
 }
 function htmlHote() {
   const m = manche(), it = item();
@@ -947,6 +965,7 @@ function htmlHote() {
         <button data-h="spotify">🎵 Spotify : ${SP.connecte() ? esc(SP.status || 'connecté') : 'se connecter'}</button>
         <button data-h="prep">🎧 Vérifier les musiques</button>
         <button data-h="admin">📱 Télécommande</button>
+        <button data-h="salon">👥 Salon</button>
         <button data-h="test" class="${S.test ? 'b-test-on' : ''}">${S.test ? '🧪 Quitter le mode test' : '🧪 Mode test'}</button>
         <button data-h="panel">⚙️ Panneau</button>
       </div>`;
@@ -1135,16 +1154,37 @@ function htmlAdmin(v) {
     h += '</div>';
   }
   h += `<div class="adm-sec">Joueurs</div><div class="adm-list">${v.players.map(p => `<div class="adm-pl ${p.on ? '' : 'off'}"><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b><span class="sc2">${p.score}</span>
-      <button class="b-star" data-cmd="etoile" data-arg="${esc(p.id)}" title="Point mérite">⭐</button><button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button><button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Retirer ${esc(p.name)} ?">✕</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
+      <button class="b-star" data-cmd="etoile" data-arg="${esc(p.id)}" title="Point mérite">⭐</button><button data-cmd="pts" data-arg="${esc(p.id)}:100">+100</button><button data-cmd="pts" data-arg="${esc(p.id)}:-100">−100</button></div>`).join('') || '<div class="muted">Aucun joueur</div>'}</div>`;
+  h += `<details class="adm-salon"><summary>👥 Gestion du salon (renommer, exclure, bannir…)</summary>${htmlSalon(v)}</details>`;
   h += `<div class="adm-sec">Aller à une manche</div><div class="adm-manches">${v.manches.map((t, i) => `<button data-cmd="goto" data-arg="${i}" data-confirm="Aller à la manche ${i + 1} ?">${i + 1}. ${esc(t)}</button>`).join('')}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="test">${v.test ? '🧪 Quitter le mode test' : '🧪 Mode test (robots)'}</button></div>`;
   h += `<div class="adm-row small-b"><button data-cmd="reset" data-arg="garder" data-confirm="Remettre les scores à zéro (on garde les joueurs) ?">♻️ Rejouer (scores à 0)</button><button data-cmd="reset" data-arg="" data-confirm="Tout effacer, joueurs compris ?">🗑️ Tout effacer</button></div>`;
   return h;
 }
+function htmlSalon(v) {
+  return `<div class="salon-list">${v.players.map(p => `<div class="salon-pl ${p.on ? '' : 'off'}">
+      <span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b>
+      <span class="muted small">${p.bot ? '🤖 robot' : p.on ? '🟢 connecté' : '⚪ déconnecté'} · ${p.score} pts</span>
+      <span class="salon-act"><button data-cmd="renommer" data-arg="${esc(p.id)}" data-prompt="Nouveau nom pour ${esc(p.name)} :" data-def="${esc(p.name)}">✏️ Renommer</button>
+      <button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Exclure ${esc(p.name)} ? (il pourra revenir en rescannant le QR code)">✕ Exclure</button>
+      <button class="b-ban" data-cmd="ban" data-arg="${esc(p.id)}" data-confirm="Bannir ${esc(p.name)} ? Son téléphone ne pourra plus rejoindre ce salon.">🚫 Bannir</button></span></div>`).join('') || '<p class="muted">Aucun joueur dans le salon.</p>'}</div>
+    <div class="adm-row small-b">
+      <button data-cmd="reset" data-arg="garder" data-confirm="Remettre tous les scores à zéro (on garde les joueurs) ?">♻️ Scores à 0</button>
+      <button data-cmd="vider" data-confirm="Retirer tous les joueurs du salon ? (même QR code, ils pourront revenir)">🧹 Vider le salon</button>
+      <button data-cmd="nouveausalon" data-confirm="Créer un nouveau salon ? Nouveau QR code : tout le monde devra rescanner, scores remis à zéro.">🔁 Nouveau QR code</button>
+      ${v.nbBannis ? `<button data-cmd="debannir" data-confirm="Autoriser à nouveau les ${v.nbBannis} téléphone(s) banni(s) ?">✅ Débannir (${v.nbBannis})</button>` : ''}
+    </div>`;
+}
+function ouvrirSalon() {
+  ouvrirOverlay(`<h2>👥 Gestion du salon</h2><div id="salon-box"></div>`);
+  const box = $('#salon-box'); brancherAdmin(box, commande); majSalon();
+}
+function majSalon() { const box = $('#salon-box'); if (box) box.innerHTML = htmlSalon(vueAdmin()); }
 function brancherAdmin(el, envoyer) {
   el.onclick = e => {
     const b = e.target.closest('[data-cmd]'); if (!b) return;
     if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+    if (b.dataset.prompt) { const r = prompt(b.dataset.prompt, b.dataset.def || ''); if (r == null || !r.trim()) return; envoyer(b.dataset.cmd, b.dataset.arg + ':' + r.trim()); return; }
     envoyer(b.dataset.cmd, b.dataset.arg);
   };
 }
@@ -1203,6 +1243,7 @@ function actionHote(b) {
     const url = baseUrl() + '?a=' + hostId + extraParams();
     ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement</p>`);
   }
+  else if (h === 'salon') ouvrirSalon();
   else if (h === 'test') { if (S.test || joueurs().length === 0 || confirm('Ajouter 3 robots à la partie pour tester ?')) modeTest(!S.test); }
   else if (h === 'start') { $('#start') && $('#start').remove(); }
 }
@@ -1212,7 +1253,7 @@ function initHote() {
   S = etatInitial();
   if (saved && saved.players && Object.keys(saved.players).length) {
     S.players = saved.players; for (const p of joueurs()) p.on = false;
-    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test;
+    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test; S.bannis = saved.bannis || [];
     for (const p of joueurs()) if (p.bot) p.on = true;
     if (saved.phase && saved.phase !== 'lobby' && saved.phase !== 'fin' && saved.mi >= 0) { S.phase = 'reprise'; S.mi = saved.mi; S.ii = saved.ii; }
   }
@@ -1290,6 +1331,7 @@ function initJoueur() {
       if (d.etoile && d.etoile.id !== C.etoileId) { C.etoileId = d.etoile.id; if (d.etoile.me) { toast(`⭐ Point mérite ! +${d.etoile.pts}`, 4000); vibrate([100, 50, 100, 50, 200]); confetti(2000); } else toast(`⭐ ${d.etoile.name} reçoit un point mérite !`); }
       renderJoueur();
     } else if (d.t === 'info') { C.titre = d.titre; document.title = d.titre; renderJoueur(true);
+    } else if (d.t === 'banni') { rejoint = false; C.V = null; C.banni = true; $('#app').innerHTML = `<div class="ph-center"><div class="ph-big">🚫</div><h2>Tu as été exclu de la partie</h2><p class="muted">Demande à l'animateur si c'est une erreur.</p></div>`;
     } else if (d.t === 'kicked') { rejoint = false; C.V = null; renderJoueur(true); toast('Tu as été retiré de la partie'); }
   });
   document.addEventListener('click', e => {
@@ -1394,7 +1436,7 @@ function initAdmin() {
   brancherAdmin(app, (cmd, arg) => { vibrate(25); envoyer({ t: 'admin', code: C.code, cmd, arg }); });
   connecterClient(params.get('a'), () => { if (C.code) envoyer({ t: 'admin', code: C.code, cmd: 'hello' }); }, d => {
     if (d.t === 'refuse') { try { sessionStorage.removeItem('quizCode'); } catch (e) { } demander('Code incorrect'); }
-    else if (d.t === 'admin') { if (d.phase === 'buzz' && (!C.V || C.V.phase !== 'buzz')) vibrate([150, 60, 150]); C.V = d; app.innerHTML = `<div class="adm">${htmlAdmin(d)}</div>`; }
+    else if (d.t === 'admin') { if (d.phase === 'buzz' && (!C.V || C.V.phase !== 'buzz')) vibrate([150, 60, 150]); C.V = d; const ouvert = !!($('.adm-salon') && $('.adm-salon').open); app.innerHTML = `<div class="adm">${htmlAdmin(d)}</div>`; if (ouvert && $('.adm-salon')) $('.adm-salon').open = true; }
   });
 }
 

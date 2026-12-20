@@ -395,3 +395,14 @@ body[data-theme=jungle]::before{content:"";position:fixed;inset:-10% -5% auto;he
 .reveal-img img{width:100%;height:100%;object-fit:cover}
 .ed-coupe{background:rgba(255,210,63,.12);border:1px solid #ffd23f;border-radius:12px;padding:.6rem .9rem;margin-bottom:1rem}
 .ed-off{opacity:.5}.ed-tr-e{font-size:1.6rem}.ed-q textarea{margin-top:.4rem;line-height:1.5}
+.salon-list{display:flex;flex-direction:column;gap:.45rem;margin:1rem 0;text-align:left}
+.salon-pl{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;background:rgba(255,255,255,.07);border-radius:12px;padding:.6rem .8rem}
+.salon-pl.off{opacity:.55}
+.salon-pl b{font-size:1.1rem}
+.salon-act{margin-left:auto;display:flex;gap:.35rem;flex-wrap:wrap}
+.salon-act button,#salon-box .adm-row button{background:rgba(255,255,255,.14);padding:.45rem .7rem;border-radius:8px;color:#fff}
+.b-ban{background:rgba(226,27,60,.35)!important}
+.adm-salon{margin:1rem 0;background:rgba(255,255,255,.05);border-radius:12px;padding:.6rem .8rem}
+.adm-salon summary{font-weight:800;cursor:pointer;color:#ffd23f}
+.adm-salon .salon-act{margin-left:0;width:100%}
+.adm-salon .salon-act button{flex:1;font-size:.85rem}
