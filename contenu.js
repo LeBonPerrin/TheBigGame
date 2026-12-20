@@ -558,26 +558,26 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "🎬 Films & séries : quelle série ?",
+        "question": "🎬 Films & séries : quel film ?",
         "musique": {
-          "artiste": "The Rembrandts",
-          "titre": "I'll Be There For You",
+          "artiste": "Klaus Badelt",
+          "titre": "He's A Pirate",
+          "lien": "https://open.spotify.com/track/1lMSFsAPDhbjNOIX4INPvr",
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Friends (The Rembrandts – I'll Be There For You)"
+        "reponse": "Pirates des Caraïbes (He's a Pirate)"
       },
       {
         "mode": "buzzer",
         "question": "🎬 Films & séries : quelle série ?",
         "musique": {
-          "artiste": "Ramin Djawadi",
-          "titre": "Main Titles",
+          "artiste": "Nick Cave & The Bad Seeds",
+          "titre": "Red Right Hand",
           "debut": "0:00",
-          "duree": 40,
-          "lien": "https://open.spotify.com/track/4cKmnSLAhwxaWKXQhfz5Ju"
+          "duree": 40
         },
-        "reponse": "Game of Thrones (générique)"
+        "reponse": "Peaky Blinders (Nick Cave – Red Right Hand)"
       },
       {
         "mode": "buzzer",
