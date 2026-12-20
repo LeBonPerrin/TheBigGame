@@ -101,6 +101,22 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
+        "question": "Quel est ce titre ? (années 70)",
+        "musique": {
+          "artiste": "Claude François",
+          "titre": "Alexandrie Alexandra",
+          "debut": "0:00"
+        },
+        "choix": [
+          "Le téléphone pleure",
+          "Alexandrie Alexandra",
+          "Cette année-là",
+          "Magnolias for Ever"
+        ],
+        "reponse": 1
+      },
+      {
+        "mode": "choix",
         "question": "Qui chante ? (années 70)",
         "musique": {
           "artiste": "ABBA",
@@ -114,22 +130,6 @@ window.MANCHES = [
           "Village People"
         ],
         "reponse": 2
-      },
-      {
-        "mode": "choix",
-        "question": "Quel est ce titre ? (années 70)",
-        "musique": {
-          "artiste": "Gloria Gaynor",
-          "titre": "I Will Survive",
-          "debut": "0:00"
-        },
-        "choix": [
-          "I Will Survive",
-          "Hot Stuff",
-          "Le Freak",
-          "Funkytown"
-        ],
-        "reponse": 0
       },
       {
         "mode": "choix",
@@ -153,17 +153,17 @@ window.MANCHES = [
         "mode": "choix",
         "question": "Quel groupe ? (années 80)",
         "musique": {
-          "artiste": "a-ha",
-          "titre": "Take On Me",
+          "artiste": "Indochine",
+          "titre": "L'aventurier",
           "debut": "0:00"
         },
         "choix": [
-          "Duran Duran",
-          "a-ha",
-          "Depeche Mode",
-          "Tears for Fears"
+          "Téléphone",
+          "Noir Désir",
+          "Indochine",
+          "Les Rita Mitsouko"
         ],
-        "reponse": 1
+        "reponse": 2
       },
       {
         "mode": "choix",
@@ -184,17 +184,17 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
-        "question": "Quel groupe ? (années 90)",
+        "question": "Quel est ce titre ? (années 90)",
         "musique": {
-          "artiste": "Nirvana",
-          "titre": "Smells Like Teen Spirit",
+          "artiste": "Haddaway",
+          "titre": "What Is Love",
           "debut": "0:00"
         },
         "choix": [
-          "Pearl Jam",
-          "Nirvana",
-          "Foo Fighters",
-          "Red Hot Chili Peppers"
+          "Rhythm Is a Dancer",
+          "What Is Love",
+          "Mr. Vain",
+          "The Rhythm of the Night"
         ],
         "reponse": 1
       },
@@ -216,17 +216,17 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 90)",
+        "question": "Quel groupe ? (années 90)",
         "musique": {
-          "artiste": "Lou Bega",
-          "titre": "Mambo No. 5 (a Little Bit of...)",
+          "artiste": "Aqua",
+          "titre": "Barbie Girl",
           "debut": "0:00"
         },
         "choix": [
-          "Macarena",
-          "Mambo No. 5",
-          "La Bamba",
-          "Livin' la Vida Loca"
+          "Vengaboys",
+          "Aqua",
+          "Eiffel 65",
+          "Scooter"
         ],
         "reponse": 1
       },
@@ -250,17 +250,17 @@ window.MANCHES = [
         "mode": "choix",
         "question": "Quel est ce titre ? (années 2000)",
         "musique": {
-          "artiste": "Outkast",
-          "titre": "Hey Ya!",
+          "artiste": "Diam's",
+          "titre": "La boulette",
           "debut": "0:00"
         },
         "choix": [
-          "Crazy",
-          "Hey Ya!",
-          "Ms. Jackson",
-          "Toxic"
+          "DJ",
+          "Confessions nocturnes",
+          "La boulette",
+          "Ma souffrance"
         ],
-        "reponse": 1
+        "reponse": 2
       },
       {
         "mode": "choix",
@@ -280,19 +280,19 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
-        "question": "Qui chante ? (années 2010)",
+        "question": "Quel est ce titre ? (années 2010)",
         "musique": {
-          "artiste": "Ed Sheeran",
-          "titre": "Shape of You",
+          "artiste": "GIMS",
+          "titre": "Bella",
           "debut": "0:00"
         },
         "choix": [
-          "Shawn Mendes",
-          "Lewis Capaldi",
-          "Ed Sheeran",
-          "James Arthur"
+          "Sapés comme jamais",
+          "Bella",
+          "J'me tire",
+          "Est-ce que tu m'aimes ?"
         ],
-        "reponse": 2,
+        "reponse": 1,
         "double": true
       }
     ]
@@ -410,22 +410,11 @@ window.MANCHES = [
     ]
   },
   {
-    "titre": "Buzzer !",
+    "titre": "Buzzer – Rap FR, électro & tubes",
     "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
     "theme": "battle",
-    "intro": "Troisième manche, on accélère : le buzzer ! Attention, un mauvais buzz coûte des points.",
+    "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
     "items": [
-      {
-        "mode": "buzzer",
-        "question": "Hip-hop US",
-        "musique": {
-          "artiste": "Dr. Dre",
-          "titre": "Still D.R.E.",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Dr. Dre – Still D.R.E."
-      },
       {
         "mode": "buzzer",
         "question": "Rap français",
@@ -439,59 +428,14 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Jazz",
-        "musique": {
-          "artiste": "The Dave Brubeck Quartet",
-          "titre": "Take Five",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Dave Brubeck – Take Five"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Musique de film",
-        "musique": {
-          "artiste": "Céline Dion",
-          "titre": "My Heart Will Go On",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Céline Dion – My Heart Will Go On (Titanic)"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Hip-hop US",
-        "musique": {
-          "artiste": "Eminem",
-          "titre": "Lose Yourself",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Eminem – Lose Yourself"
-      },
-      {
-        "mode": "buzzer",
         "question": "Électro",
         "musique": {
-          "artiste": "Avicii",
-          "titre": "Wake Me Up",
+          "artiste": "David Guetta",
+          "titre": "Titanium",
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Avicii – Wake Me Up"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Variété française",
-        "musique": {
-          "artiste": "Michel Sardou",
-          "titre": "Les lacs du Connemara",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Michel Sardou – Les lacs du Connemara",
-        "double": true
+        "reponse": "David Guetta – Titanium"
       },
       {
         "mode": "buzzer",
@@ -506,69 +450,125 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Reggae",
+        "question": "Électro",
         "musique": {
-          "artiste": "Bob Marley & The Wailers",
-          "titre": "Three Little Birds",
+          "artiste": "Swedish House Mafia",
+          "titre": "Don't You Worry Child",
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Bob Marley – Three Little Birds"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Génériques de séries",
-        "musique": {
-          "artiste": "The Rembrandts",
-          "titre": "I'll Be There For You",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "The Rembrandts – I'll Be There For You (Friends)"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Jazz / Soul",
-        "musique": {
-          "artiste": "Nina Simone",
-          "titre": "Feeling Good",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Nina Simone – Feeling Good"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Années 80",
-        "musique": {
-          "artiste": "Europe",
-          "titre": "The Final Countdown",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Europe – The Final Countdown"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Rock",
-        "musique": {
-          "artiste": "AC/DC",
-          "titre": "Highway to Hell",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "AC/DC – Highway to Hell"
+        "reponse": "Swedish House Mafia – Don't You Worry Child"
       },
       {
         "mode": "buzzer",
         "question": "Variété française",
         "musique": {
-          "artiste": "Johnny Hallyday",
-          "titre": "Allumer le feu",
+          "artiste": "Michel Sardou",
+          "titre": "Les lacs du Connemara",
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Johnny Hallyday – Allumer le feu",
+        "reponse": "Michel Sardou – Les lacs du Connemara"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "Jul",
+          "titre": "Tchikita",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Jul – Tchikita"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Années 90",
+        "musique": {
+          "artiste": "Gala",
+          "titre": "Freed from Desire",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Gala – Freed from Desire",
+        "double": true
+      },
+      {
+        "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "PNL",
+          "titre": "Au DD",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "PNL – Au DD"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Électro",
+        "musique": {
+          "artiste": "Avicii",
+          "titre": "Levels",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Avicii – Levels"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Pop urbaine",
+        "musique": {
+          "artiste": "Aya Nakamura",
+          "titre": "Djadja",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Aya Nakamura – Djadja"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Électro",
+        "musique": {
+          "artiste": "Afrojack",
+          "titre": "Take Over Control",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Afrojack – Take Over Control"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "Ninho",
+          "titre": "Lettre à une femme",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Ninho – Lettre à une femme"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Années 90",
+        "musique": {
+          "artiste": "Corona",
+          "titre": "The Rhythm of the Night",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Corona – The Rhythm of the Night"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "13 Organisé",
+          "titre": "Bande organisée",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "13 Organisé – Bande organisée",
         "double": true
       }
     ]
@@ -597,28 +597,14 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Queen",
-          "titre": "Bohemian Rhapsody",
+          "artiste": "Orelsan",
+          "titre": "Basique",
           "debut": "0:00"
         },
-        "reponse": "Queen – Bohemian Rhapsody",
+        "reponse": "Orelsan – Basique",
         "accepte": [
-          "queen",
-          "bohemian"
-        ]
-      },
-      {
-        "mode": "ecrit",
-        "question": "Artiste ou titre ?",
-        "musique": {
-          "artiste": "Louis Armstrong",
-          "titre": "What A Wonderful World",
-          "debut": "0:00"
-        },
-        "reponse": "Louis Armstrong – What A Wonderful World",
-        "accepte": [
-          "armstrong",
-          "wonderful world"
+          "orelsan",
+          "basique"
         ]
       },
       {
@@ -633,6 +619,21 @@ window.MANCHES = [
         "accepte": [
           "indila",
           "derniere danse"
+        ]
+      },
+      {
+        "mode": "ecrit",
+        "question": "Artiste ou titre ?",
+        "musique": {
+          "artiste": "Eiffel 65",
+          "titre": "Blue (Da Ba Dee)",
+          "debut": "0:00"
+        },
+        "reponse": "Eiffel 65 – Blue (Da Ba Dee)",
+        "accepte": [
+          "eiffel",
+          "blue",
+          "da ba dee"
         ]
       },
       {
@@ -654,56 +655,57 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Shakira",
-          "titre": "Waka Waka (This Time for Africa)",
+          "artiste": "Bob Sinclar",
+          "titre": "Love Generation",
           "debut": "0:00"
         },
-        "reponse": "Shakira – Waka Waka (This Time for Africa)",
+        "reponse": "Bob Sinclar – Love Generation",
         "accepte": [
-          "shakira",
-          "waka"
+          "sinclar",
+          "love generation"
         ]
       },
       {
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Zaz",
-          "titre": "Je veux",
+          "artiste": "Johnny Hallyday",
+          "titre": "Allumer le feu",
           "debut": "0:00"
         },
-        "reponse": "Zaz – Je veux",
+        "reponse": "Johnny Hallyday – Allumer le feu",
         "accepte": [
-          "zaz",
-          "je veux"
+          "johnny",
+          "hallyday",
+          "allumer le feu"
         ]
       },
       {
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Kendji Girac",
-          "titre": "Andalouse",
+          "artiste": "Nekfeu",
+          "titre": "On verra",
           "debut": "0:00"
         },
-        "reponse": "Kendji Girac – Andalouse",
+        "reponse": "Nekfeu – On verra",
         "accepte": [
-          "kendji",
-          "andalouse"
+          "nekfeu",
+          "on verra"
         ]
       },
       {
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Rihanna",
-          "titre": "Umbrella",
+          "artiste": "Magic System",
+          "titre": "Premier gaou",
           "debut": "0:00"
         },
-        "reponse": "Rihanna – Umbrella",
+        "reponse": "Magic System – Premier gaou",
         "accepte": [
-          "rihanna",
-          "umbrella"
+          "magic system",
+          "premier gaou"
         ],
         "double": true
       }
