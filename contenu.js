@@ -612,6 +612,18 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
+        "question": "Bonus WTF 🤪",
+        "musique": {
+          "artiste": "Daler Mehndi",
+          "titre": "Tunak Tunak Tun",
+          "lien": "https://open.spotify.com/track/131yybV7A3TmC34a0qE8u8",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Daler Mehndi – Tunak Tunak Tun"
+      },
+      {
+        "mode": "buzzer",
         "question": "Rap français",
         "musique": {
           "artiste": "13 Organisé",
