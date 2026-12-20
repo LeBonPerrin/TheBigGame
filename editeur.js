@@ -214,6 +214,7 @@ function htmlPanneauEd() {
       ${champ('Titre', `m.${i}.titre`)}
       ${champ('Sous-titre', `m.${i}.sousTitre`)}
       <label class="ed-f"><span>Thème visuel</span><select data-f="m.${i}.theme" data-r="1">${Object.entries(THEMES_NOMS).map(([k, n]) => `<option value="${k}" ${(m.theme || 'fete') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="ed-f"><span>Pause après cette manche (minutes, vide = aucune)</span><input type="number" min="0" max="30" data-f="m.${i}.pauseApres" data-t="num" value="${esc(m.pauseApres || '')}" placeholder="aucune"></label>
       <label class="ed-f"><span>Points</span><select data-f="m.${i}.multiplicateur" data-t="num" data-r="1">${[1, 2, 3].map(x => `<option value="${x}" ${(m.multiplicateur || 1) === x ? 'selected' : ''}>${x === 1 ? 'Normaux' : '×' + x}</option>`).join('')}</select></label>
     </div>
     ${champ('Intro lue au début de la manche', `m.${i}.intro`, 'textarea')}
@@ -283,9 +284,10 @@ function htmlQuestion(i, k, it) {
   else if (it.mode === 'ecrit') rep = `<div class="ed-grid">${champ('Réponse affichée', `${p}.reponse`)}<label class="ed-f"><span>Mots acceptés automatiquement (séparés par des virgules)</span><input data-f="${p}.accepte" data-t="liste" value="${esc((it.accepte || []).join(', '))}"></label></div>`;
   else if (it.mode === 'merite') rep = `<div class="ed-info">Pas de bonne réponse : les joueurs écrivent ce qu'ils veulent, toutes les idées s'affichent à la télé, et tu donnes des ⭐ aux meilleures depuis la télécommande.</div>${champ('Note pour toi (facultatif)', `${p}.reponse`)}`;
   else rep = champ('Réponse attendue (pour toi)', `${p}.reponse`);
-  return `<div class="ed-q">
+  return `<div class="ed-q ${it.double ? 'ed-q-double' : ''}">
     <div class="ed-qh"><b>Q${k + 1}</b>
       <select data-f="${p}.mode" data-r="1">${Object.entries(MODES_NOMS).map(([v, n]) => `<option value="${v}" ${it.mode === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label class="ed-x2" title="Question doublée : points ×2"><input type="checkbox" data-f="${p}.double" data-t="bool" data-r="1" ${it.double ? 'checked' : ''}> ⚡ ×2</label>
       <select data-e-media="${p}">${[['aucun', 'Sans média'], ['musique', '🎵 Musique'], ['emoji', '😀 Émojis'], ['image', '🖼️ Image']].map(([v, n]) => `<option value="${v}" ${tm === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <span class="ed-qa"><button data-e="qup" data-a="${p}">↑</button><button data-e="qdown" data-a="${p}">↓</button><button data-e="qdup" data-a="${p}" title="Dupliquer">⧉</button><button data-e="qdel" data-a="${p}" title="Supprimer">🗑</button></span></div>
     <div class="ed-grid">${champ('Question affichée', `${p}.question`)}${champ('Temps (s)', `${p}.temps`, 'num', `placeholder="${it.mode === 'buzzer' ? ED.cfg.tempsBuzzer : ED.cfg.tempsDefaut}"`)}</div>

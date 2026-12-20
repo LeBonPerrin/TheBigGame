@@ -418,7 +418,8 @@ function texteReponse(it) {
   return it.reponse || '';
 }
 function texteMusique(it) { return it && it.musique ? `${it.musique.artiste} – ${it.musique.titre}` : ''; }
-function multiplicateur() { const m = manche(); return (m && m.multiplicateur) || 1; }
+function multiplicateur() { const m = manche(), it = item(); return ((m && m.multiplicateur) || 1) * (it && it.double ? 2 : 1); }
+const badgeDouble = it => it && it.double ? `<div class="badge-double">⚡ QUESTION DOUBLÉE ×2</div>` : '';
 // Formule Kahoot : (1 − (temps ÷ chrono) ÷ 2) × points ; moins de 0,5 s = maximum. Réponse écrite : la vitesse compte moitié moins (il faut taper).
 function ptsVitesse(ms, mode) {
   const P = CFG.points[mode] ?? 1000, poids = mode === 'ecrit' ? 0.25 : 0.5;
@@ -436,7 +437,8 @@ function libelleSuivant() {
     case 'question': return '⏹ Arrêter le chrono';
     case 'validation': return item() && item().mode === 'merite' ? '🏁 Révéler les gagnants' : '✅ Valider et révéler';
     case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : '🏆 Classement de la manche';
-    case 'scores': return S.mi + 1 < MANCHES.length ? '▶ Manche suivante' : '🏆 Podium final';
+    case 'scores': return S.mi + 1 < MANCHES.length ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '🏆 Podium final';
+    case 'pause': return '▶ Reprendre la partie';
     case 'fin': return '🔁 Nouvelle partie (mêmes joueurs)';
     default: return '';
   }
@@ -485,6 +487,7 @@ function demarrerItem(ii) {
   const compte = CFG.compteARebours === false ? 0 : 3;
   if (compte) {
     S.phase = 'compte'; S.compteFin = Date.now() + compte * 1000; S.dernierBip = null;
+    if (it.double) SFX.roulement();
     const run = S.run;
     setTimeout(() => { if (S.run === run && S.phase === 'compte') lancerQuestion(); }, compte * 1000);
     broadcast();
@@ -679,6 +682,8 @@ function commande(cmd, arg) {
       if (S.phase === 'question') return finQuestion();
       if (S.phase === 'validation') return reveler();
       if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
+      if (S.phase === 'scores' && S.mi + 1 < MANCHES.length && m.pauseApres) { S.phase = 'pause'; S.pauseFin = Date.now() + m.pauseApres * 60000; S.pauseSonnee = false; SFX.tada(); broadcast(); return; }
+      if (S.phase === 'pause') return demarrerManche(S.mi + 1);
       if (S.phase === 'scores') return S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : finPartie();
       if (S.phase === 'fin') return commande('reset', 'garder');
       return;
@@ -837,7 +842,7 @@ function vueJoueur(pid) {
   const v = {
     t: 'state', phase: S.phase, titre: CFG.titre, theme: S.phase === 'fin' || !m ? 'fete' : m.theme,
     manche: m && { n: S.mi + 1, titre: m.titre, sousTitre: m.sousTitre || '', x: m.multiplicateur || 1 },
-    item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '', musique: !!it.musique },
+    item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '', musique: !!it.musique, double: !!it.double },
     remaining: S.phase === 'question' && S.deadline ? S.deadline - Date.now() : null, total: S.T * 1000,
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
@@ -898,6 +903,7 @@ function demarrerPeer() {
   });
 }
 
+const fmtMinSec = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function boucleHote() {
   const now = Date.now();
   if (S.phase === 'question' && S.deadline) {
@@ -910,6 +916,11 @@ function boucleHote() {
     if (rem <= 0) finQuestion();
   }
   if (S.phase === 'question') dessinerPixel();
+  if (S.phase === 'pause') {
+    const r = Math.max(0, S.pauseFin - now), el = $('#pcount');
+    if (el) el.textContent = r ? fmtMinSec(r) : 'C\'est reparti !';
+    if (!r && !S.pauseSonnee) { S.pauseSonnee = true; SFX.jingle(); }
+  }
   if (S.phase === 'compte') {
     const n = Math.ceil((S.compteFin - now) / 1000), el = $('#ccount');
     if (n !== S.dernierBip && n > 0) { S.dernierBip = n; SFX.tone(n === 1 ? 880 : 660, .18, 'square', .1); if (el) { el.textContent = n; el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }
@@ -984,6 +995,7 @@ function htmlHote() {
     case 'compte': return `
       <div class="compte">
         <div class="q-meta">Manche ${S.mi + 1} · Question ${S.ii + 1}/${m.items.length}</div>
+        ${badgeDouble(it)}
         <h1 class="compte-q">${esc(it.question)}</h1>
         ${it.emoji ? `<div class="compte-hint">Regardez bien l'écran…</div>` : it.musique ? `<div class="compte-hint">🎧 Ouvrez grand les oreilles…</div>` : ''}
         <div class="compte-n" id="ccount">3</div>
@@ -992,7 +1004,7 @@ function htmlHote() {
       ${it.musique ? `<div class="interro">${'<span>?</span>'.repeat(12)}</div>` : ''}
       <div class="q mode-${it.mode}">
         <div class="q-top">
-          <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}</div>
+          <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}${it.double ? ' · <span class="mini-double">×2</span>' : ''}</div>
           <div class="timer"><div class="timer-bar" id="tbar"></div><span id="ttxt">${S.T}</span></div>
           <div id="answered" class="pill">${it.mode === 'buzzer' ? '' : '0 réponse'}</div>
         </div>
@@ -1021,6 +1033,14 @@ function htmlHote() {
       <div class="center"><div class="spinner big"></div><h2>L'animateur vérifie les réponses…</h2></div>`;
     case 'reveal': return htmlReveal(m, it);
     case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
+    case 'pause': { const suiv = MANCHES[S.mi + 1]; return `
+      <div class="pause">
+        <div class="pause-e">☕</div>
+        <h1 class="titre-jeu">Petite pause !</h1>
+        <div class="pause-n" id="pcount">${fmtMinSec(S.pauseFin - Date.now())}</div>
+        <p class="sub">On remplit les verres, on se dégourdit les jambes…${suiv ? ` Ensuite : <b>${esc(suiv.titre)}</b>` : ''}</p>
+        <div class="pause-top">${classement().slice(0, 5).map((p, i) => `<div class="row" style="--c:${p.color};--i:${i}"><span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')}</div>
+      </div>`; }
     case 'fin': return htmlPodium();
   }
   return '';
@@ -1130,7 +1150,7 @@ function apresRenduHote() {
 /* ---------- panneau de contrôle (sur le PC) & télécommande ---------- */
 function htmlAdmin(v) {
   const it = v.item;
-  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
+  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', pause: 'Pause ☕', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
   let h = `<div class="adm-head"><div><b>${esc(phaseNom)}</b>${v.manche ? ` · Manche ${v.manche.n} — ${v.ii >= 0 ? 'Q' + (v.ii + 1) + '/' + v.manche.total : 'intro'}` : ''}</div><div class="muted small">🎵 ${esc(v.spotify)} · 👥 ${v.nbOn}</div></div>`;
   if (v.phase === 'buzz') h += `<div class="adm-buzz"><div class="adm-buzzname">🔴 ${esc(v.buzz.name)}</div>
       <div class="adm-row"><button class="b-ok" data-cmd="juste">✅ Juste</button><button class="b-ko" data-cmd="faux">❌ Faux</button></div></div>`;
@@ -1423,7 +1443,7 @@ function htmlJoueur(V) {
   const timer = `<div class="timer ph-timer"><div class="timer-bar" id="tbar"></div></div>`;
   switch (V.phase) {
     case 'lobby': case 'reprise': return `${top}<div class="ph-center"><div class="ph-big">✅</div><h2>Tu es dans la partie !</h2><p class="muted">${V.nb} joueur${V.nb > 1 ? 's' : ''} connecté${V.nb > 1 ? 's' : ''}</p><p>Regarde la télé, ça va commencer…</p></div>`;
-    case 'compte': return `${top}<div class="ph-center"><div class="ph-num">Prépare-toi !</div><h2>${esc(it.question)}</h2><div class="ph-bigrank">⏳</div></div>`;
+    case 'compte': return `${top}<div class="ph-center">${it.double ? '<div class="badge-double">⚡ ×2</div>' : ''}<div class="ph-num">Prépare-toi !</div><h2>${esc(it.question)}</h2><div class="ph-bigrank">⏳</div></div>`;
     case 'intro': return `${top}<div class="ph-center"><div class="ph-num">Manche ${V.manche.n}</div><h2>${esc(V.manche.titre)}</h2><p>${esc(V.manche.sousTitre)}</p>${V.manche.x > 1 ? `<div class="x2">Points ×${V.manche.x}</div>` : ''}</div>`;
     case 'question':
       if (it.mode === 'buzzer') {
@@ -1449,6 +1469,7 @@ function htmlJoueur(V) {
         ${bon && me.streak >= 2 ? `<p>Série de ${me.streak} bonnes réponses !</p>` : ''}
         <p class="ph-rank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup> · ${me.score} pts</p></div>`;
     }
+    case 'pause': return `${top}<div class="ph-center"><div class="ph-big">☕</div><h1>Pause !</h1><div class="ph-bigrank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup></div><p>${me.score} points</p><p class="muted">Garde ton téléphone à portée, on reprend bientôt.</p></div>`;
     case 'scores': return `${top}<div class="ph-center"><div class="ph-num">Classement</div><div class="ph-bigrank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup></div><p>${me.score} points</p><p class="muted">Regarde la télé !</p></div>`;
     case 'fin': return `<div class="ph-center"><div class="ph-big">${me.rank === 1 ? '🏆' : me.rank <= 3 ? '🥈' : '🎂'}</div><h1>${me.rank === 1 ? 'Champion !' : 'Partie terminée'}</h1><div class="ph-bigrank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup></div><p>${me.score} points</p>
       <div class="ph-podium">${(V.podium || []).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.name)} — ${p.score}</div>`).join('')}</div></div>`;
