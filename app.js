@@ -1153,6 +1153,7 @@ function htmlHote() {
     case 'compte': return `
       <div class="compte">
         <div class="q-meta">${labelManche()} · Question ${S.ii + 1}/${m.items.length}</div>
+        ${badgeMode(it)}
         ${badgeDouble(it)}
         <h1 class="compte-q">${esc(it.question)}</h1>
         ${it.emoji ? `<div class="compte-hint">Regardez bien l'écran…</div>` : it.musique ? `<div class="compte-hint">🎧 Ouvrez grand les oreilles…</div>` : ''}
@@ -1166,6 +1167,7 @@ function htmlHote() {
           <div class="timer"><div class="timer-bar" id="tbar"></div><span id="ttxt">${S.T}</span></div>
           <div id="answered" class="pill">${it.mode === 'buzzer' ? '' : '0 réponse'}</div>
         </div>
+        ${badgeMode(it, true)}
         <h2 class="q-text">${esc(it.question)}</h2>
         <div class="repondus" id="repondus"></div>
         <div class="q-media">${htmlMedia(it)}</div>
@@ -1242,6 +1244,15 @@ function htmlChoix(it, rev) {
     const nb = rev && S.reveal.dist ? `<span class="nb">${S.reveal.dist[i]}</span>` : '';
     return `<div class="ch c${i} ${cls}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span>${nb}</div>`;
   }).join('')}</div>`;
+}
+function badgeMode(it, petit) {
+  const B = { buzzer: ['<span class="ico-buzzer"><i></i></span>', 'BUZZER', 'Le premier qui buzze répond à voix haute'],
+    ecrit: ['<span class="ico-emo">📝</span>', 'RÉPONSE ÉCRITE', 'Tapez votre réponse sur votre téléphone'],
+    choix: ['<span class="ico-emo">🔘</span>', 'CHOIX MULTIPLE', 'Choisissez la bonne réponse'],
+    estimation: ['<span class="ico-emo">🎯</span>', 'ESTIMATION', 'Le plus proche gagne'],
+    merite: ['<span class="ico-emo">⭐</span>', 'AU MÉRITE', 'La réponse la plus drôle gagne'] }[it.mode];
+  if (!B) return '';
+  return `<div class="badge-mode bm-${it.mode}${petit ? ' bm-petit' : ''}">${B[0]}<span class="bm-txt"><b>${B[1]}</b>${petit ? '' : `<small>${B[2]}</small>`}</span></div>`;
 }
 function htmlConsigne(it) {
   if (it.mode === 'choix') return htmlChoix(it, false);
@@ -1655,7 +1666,7 @@ function htmlJoueur(V) {
     case 'question':
       if (it.mode === 'buzzer') {
         if (me.locked) return `${top}<div class="ph-center"><div class="ph-big">🚫</div><h2>Éliminé pour ce morceau</h2><p class="muted">Attends le suivant !</p></div>`;
-        return `${top}${timer}<div class="ph-center"><button class="buzzer" data-j="buzz">BUZZ</button><p class="muted">${esc(it.question)}</p></div>`;
+        return `${top}${timer}<div class="ph-center">${badgeMode(it, true)}<button class="buzzer" data-j="buzz">BUZZ</button><p class="muted">${esc(it.question)}</p></div>`;
       }
       if (C.answered) return `${top}${timer}<div class="ph-center"><div class="ph-big spin">⏳</div><h2>Réponse envoyée !</h2><p class="muted">On attend les autres…</p></div>`;
       if (it.mode === 'choix') {
@@ -1664,7 +1675,7 @@ function htmlJoueur(V) {
         if (V.encre) { let h = 0; for (const ch of it.k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const idx = it.choix.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; } taches = idx.slice(0, 2); }
         return `${top}${timer}${V.encre ? '<p class="ph-encre">🐙 Jet d\'encre !</p>' : ''}<p class="ph-q">${esc(it.question)}</p><div class="ph-choix n${it.choix.length}">${it.choix.map((c, i) => `<button class="ch c${i}" data-j="choix" data-v="${i}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span>${taches.includes(i) ? '<span class="tache"></span>' : ''}</button>`).join('')}</div>`;
       }
-      return `${top}${timer}<div class="ph-center"><p class="ph-q">${esc(it.question)}</p>
+      return `${top}${timer}<div class="ph-center">${badgeMode(it, true)}<p class="ph-q">${esc(it.question)}</p>
         ${it.mode === 'merite' ? `<textarea id="rep" rows="3" maxlength="140" placeholder="Ta réponse la plus créative 😏"></textarea>` : `<input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : `placeholder="${it.musique ? 'Artiste ou titre' : 'Ta réponse'}"`} autocomplete="off" maxlength="80">`}
         <button class="b-next" data-j="texte">Envoyer</button></div>`;
     case 'buzz':

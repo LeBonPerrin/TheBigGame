@@ -537,3 +537,19 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .ed-emo-grid { display: flex; flex-wrap: wrap; gap: 2px; max-height: 170px; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 6px; background: #fff; }
 .ed-emo-grid button { font-size: 22px; line-height: 1; padding: 4px; background: none; border: 0; cursor: pointer; border-radius: 6px; }
 .ed-emo-grid button:hover { background: #e8ecf5; }
+/* ---------- badge du type de question ---------- */
+.badge-mode { display: inline-flex; align-items: center; gap: .6em; margin: .4em auto; padding: .45em 1.1em .45em .6em; border-radius: 999px; background: #fff; color: #111; box-shadow: 0 4px 18px rgba(0,0,0,.35); font-size: clamp(18px, 2.4vw, 34px); line-height: 1.1; }
+.badge-mode .bm-txt { display: flex; flex-direction: column; text-align: left; }
+.badge-mode b { letter-spacing: .06em; }
+.badge-mode small { font-size: .55em; opacity: .75; font-weight: 600; }
+.badge-mode.bm-petit { font-size: clamp(14px, 1.5vw, 22px); padding: .3em .9em .3em .45em; margin: .2em auto .5em; }
+.bm-buzzer { background: #ffe3e3; border: 3px solid #e02424; }
+.bm-ecrit { background: #e6f0ff; border: 3px solid #2563eb; }
+.bm-choix { background: #f1f5f9; border: 3px solid #475569; }
+.bm-estimation { background: #fff7e0; border: 3px solid #d97706; }
+.bm-merite { background: #fdf4ff; border: 3px solid #a21caf; }
+.ico-emo { font-size: 1.5em; line-height: 1; }
+.ico-buzzer { position: relative; display: inline-block; width: 1.6em; height: 1.3em; }
+.ico-buzzer::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: .4em; background: #222; border-radius: .12em; }
+.ico-buzzer i { position: absolute; left: .18em; right: .18em; bottom: .32em; height: .8em; background: radial-gradient(circle at 35% 30%, #ff8a8a, #e02424 55%, #a00 100%); border-radius: .8em .8em .1em .1em; }
+.ph-center .badge-mode { font-size: 16px; }
