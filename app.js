@@ -567,8 +567,9 @@ function reveler(buzzWinner) {
   (S.hist || (S.hist = {}))[S.mi + '.' + S.ii] = gains;
   S.phase = 'reveal';
   if (Object.values(ok).some(Boolean)) SFX.good(); else SFX.bad();
-  if (it.musique) setTimeout(() => MUSIC.resume(9000), 400);
-  else if (it.musiqueReveal && (it.musiqueReveal.artiste || it.musiqueReveal.lien)) { const run = S.run; setTimeout(() => { if (S.run === run && S.phase === 'reveal') MUSIC.start(Object.assign({ duree: 15 }, it.musiqueReveal)); }, 500); }
+  // à la révélation, la musique continue jusqu'à ce que l'animateur passe à la suite
+  if (it.musique) setTimeout(() => MUSIC.resume(10 * 60000), 400);
+  else if (it.musiqueReveal && (it.musiqueReveal.artiste || it.musiqueReveal.lien)) { const run = S.run; setTimeout(() => { if (S.run === run && S.phase === 'reveal') MUSIC.start(Object.assign({}, it.musiqueReveal, { duree: 600 })); }, 500); }
   broadcast();
 }
 function statsDe(pid) { return S.stats[pid] || (S.stats[pid] = { n: 0, ms: 0, bonnes: 0, rapide: null, buzzFaux: 0, buzzBons: 0, serieMax: 0, pire: null, rate: 0 }); }
