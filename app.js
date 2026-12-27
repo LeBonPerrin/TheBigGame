@@ -464,7 +464,7 @@ function etapeJingle(m) {
   };
 }
 function demarrerManche(mi, avecAccueil) {
-  MUSIC.stop();
+  MUSIC.stop(); S.overlay = null;
   S.mi = mi; S.ii = -1; S.phase = 'intro'; S.reveal = null;
   S.mancheStart = Object.fromEntries(joueurs().map(p => [p.id, p.score]));
   const m = manche();
@@ -482,7 +482,7 @@ function annulerPoints(cle) {
 }
 function demarrerItem(ii) {
   VOIX.stop();
-  S.ii = ii; const it = item();
+  S.ii = ii; const it = item(); S.overlay = null;
   S.run = (S.run || 0) + 1;
   annulerPoints(S.mi + '.' + ii);
   setTheme(manche().theme);
@@ -673,7 +673,7 @@ const BONUS = [
   { id: 'poulpe', e: '🐙', nom: 'Poulpe', desc: 'Jet d\'encre ! Pendant la prochaine manche, l\'écran des autres est taché au début de chaque question.' }
 ];
 const BONUS_TOURNE = 12000; // durée du tirage (suspense)
-function bonusPossible() { return CFG.bonus !== false && S.mi + 1 < MANCHES.length && joueurs().length >= 2; }
+function bonusPossible() { return CFG.bonus !== false && S.mi + 1 < MANCHES.length && joueurs().length >= 2 && !(S.bonusHist || []).some(b => b.mi === S.mi + 1); }
 function lancerPhaseBonus() {
   MUSIC.stop();
   const c = classement(), dernier = c[c.length - 1];
@@ -760,7 +760,7 @@ function boucleBonus(now) {
 }
 function afficherScores() {
   MUSIC.stop(); VOIX.stop();
-  S.phase = 'scores'; S.prev = Object.assign({}, S.mancheStart);
+  S.phase = 'scores'; S.prev = Object.assign({}, S.mancheStart); S.overlay = null;
   const T = calculerTrophees();
   for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
   S.trophees = T.slice(0, 3);
@@ -807,7 +807,7 @@ function commande(cmd, arg) {
         if (S.phase === 'scores') return demarrerItem(m.items.length - 1);
         if (S.ii > 0) return demarrerItem(S.ii - 1);
       }
-      if ((S.phase === 'intro' || S.ii <= 0) && S.mi > 0) { S.mi--; setTheme(manche().theme); return demarrerItem(manche().items.length - 1); }
+      if (['intro', 'compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase) && (S.phase === 'intro' || S.ii <= 0) && S.mi > 0) { S.mi--; setTheme(manche().theme); return demarrerItem(manche().items.length - 1); }
       return;
     case 'juste': if (S.phase === 'buzz' && S.buzz.who) reveler(S.buzz.who); return;
     case 'faux':
@@ -839,6 +839,7 @@ function commande(cmd, arg) {
     case 'voix': VOIX.stop(); return;
     case 'pts': { const [pid, d] = String(arg).split(':'); if (S.players[pid]) { S.players[pid].score += Number(d); broadcast(); } return; }
     case 'kick': case 'ban': {
+      if (S.phase === 'buzz' && S.buzz.who === arg) commande('faux');
       for (const [c, i] of CONNS) if (i.pid === arg) { try { c.send({ t: cmd === 'ban' ? 'banni' : 'kicked' }); } catch (e) { } i.pid = null; i.role = null; }
       if (cmd === 'ban') (S.bannis || (S.bannis = [])).push(arg);
       delete S.players[arg]; if (S.stats) delete S.stats[arg]; delete S.answers[arg]; broadcast(); return;
@@ -861,7 +862,7 @@ function commande(cmd, arg) {
     case 'goto': { const n = Number(arg); if (MANCHES[n]) demarrerManche(n); return; }
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
     case 'terminer': if (!['lobby', 'reprise', 'fin'].includes(S.phase)) { VOIX.stop(); finPartie(); } return;
-    case 'qr': S.overlay = S.overlay === 'qr' ? null : 'qr'; broadcast(); return;
+    case 'qr': if (['lobby', 'reprise'].includes(S.phase)) return; S.overlay = S.overlay === 'qr' ? null : 'qr'; broadcast(); return;
     case 'reset': MUSIC.stop(); VOIX.stop(); S.champi = null; S.encre = null; const pl = S.players, enTest = S.test; S = etatInitial();
       if (arg === 'garder') { S.players = pl; S.test = enTest; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
       setTheme('fete'); broadcast(); return;
@@ -1282,7 +1283,6 @@ function htmlAdmin(v) {
       <div class="muted small">Réponse</div><div class="rep">${esc(it.reponse)}</div>${it.musique ? `<div class="muted small">🎵 ${esc(it.musique)}</div>` : ''}</div>`;
   h += `<div class="adm-row small-b"><button data-cmd="pause">⏸ Pause</button><button data-cmd="play">▶ Lecture</button><button data-cmd="replay">🔁 Rejouer</button><button data-cmd="voix">🤫 Voix</button><button data-cmd="classement">📊</button></div>`;
   h += `<button class="b-qr ${v.overlay === 'qr' ? 'on' : ''}" data-cmd="qr">${v.overlay === 'qr' ? '✖ Masquer le QR code' : '📱 Afficher le QR code à la télé'}</button>`;
-  h += `<div class="adm-sec">🎺 Ambiance</div><div class="adm-row small-b adm-sfx"><button data-cmd="sfx" data-arg="roulement">🥁 Roulement</button><button data-cmd="sfx" data-arg="applaudissements">👏 Bravo</button><button data-cmd="sfx" data-arg="trombone">🎺 Raté</button><button data-cmd="sfx" data-arg="klaxon">📯 Klaxon</button><button data-cmd="sfx" data-arg="tada">✨ Tada</button><button data-cmd="sfx" data-arg="jingle">🎵 Jingle</button></div>`;
   if (v.bonusHist && v.bonusHist.length) h += `<div class="adm-sec">🎰 Bonus déjà tirés</div><div class="muted small">${v.bonusHist.map(esc).join('<br>')}</div>`;
   if (v.locked && v.locked.length) h += `<div class="muted small">Éliminés au buzzer : ${v.locked.map(esc).join(', ')}</div>`;
   if (v.answers.length && (v.phase === 'question' || v.phase === 'validation' || v.phase === 'reveal')) {
