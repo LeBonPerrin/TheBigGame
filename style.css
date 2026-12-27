@@ -449,3 +449,4 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .tache{position:absolute;inset:-10%;background:radial-gradient(circle at 30% 40%,#000 0 35%,transparent 36%),radial-gradient(circle at 65% 60%,#000 0 38%,transparent 39%),radial-gradient(circle at 50% 25%,#000 0 25%,transparent 26%),radial-gradient(circle at 40% 75%,#111 0 28%,transparent 29%);animation:encre 6s ease-in forwards;pointer-events:none}
 @keyframes encre{0%{opacity:0;transform:scale(.3)}8%{opacity:1;transform:scale(1.1)}12%{transform:scale(1)}75%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(40%)}}
 .ed-gain{display:flex;align-items:flex-end;gap:1rem;margin:.4rem 0 1rem}.ed-gain .ed-f{flex:1;max-width:420px}
+.ed-mr{margin:.5rem 0;background:rgba(255,255,255,.04);border-radius:12px;padding:.5rem .8rem}.ed-mr summary{cursor:pointer;font-weight:700}

@@ -299,6 +299,12 @@ function htmlQuestion(i, k, it) {
         <p class="muted small">L'image devient nette petit à petit pendant le chrono. Combine avec le type « Buzzer » (réponse à voix haute) ou « Réponse écrite ».</p>` : ''}
       </div></div>`;
   }
+  if (tm !== 'musique') {
+    const mr = it.musiqueReveal || {};
+    media += `<details class="ed-mr" ${mr.artiste || mr.lien ? 'open' : ''}><summary>🎵 Musique jouée à la révélation (facultatif)</summary>
+      <div class="ed-grid">${champ('Artiste', `${p}.musiqueReveal.artiste`)}${champ('Titre', `${p}.musiqueReveal.titre`)}${champ('Lien Spotify (facultatif)', `${p}.musiqueReveal.lien`)}${champ('Départ (min:s)', `${p}.musiqueReveal.debut`)}</div>
+      <button class="ed-play" data-e="ecoutemr" data-a="${p}">▶ Écouter</button> <button data-e="stop">⏹</button></details>`;
+  }
   let rep = '';
   if (it.mode === 'choix') rep = `<div class="ed-choix">${it.choix.map((c, j) => `<div class="ed-ch c${j}"><input type="radio" name="bonne-${i}-${k}" data-e="bonne" data-a="${p}" data-b="${j}" ${it.reponse === j ? 'checked' : ''} title="Bonne réponse"><span class="sh">${SHAPES[j]}</span><input data-f="${p}.choix.${j}" value="${esc(c)}">${it.choix.length > 2 ? `<button class="ed-mini" data-e="chdel" data-a="${p}" data-b="${j}">✕</button>` : ''}</div>`).join('')}
     ${it.choix.length < 6 ? `<button class="ed-mini" data-e="chadd" data-a="${p}">＋ proposition</button>` : ''}<span class="muted small">● = bonne réponse</span></div>`;
@@ -416,6 +422,7 @@ async function clicEd(e) {
     }
     case 'piquedef': if (ED.cfg.piques) delete ED.cfg.piques[a]; break;
     case 'testson': if (ED.cfg.sonBonus) { VOIX.stop(); jouerAudio(ED.cfg.sonBonus, undefined, Number(ED.cfg.gainSonBonus) || 1); } return;
+    case 'ecoutemr': { const mr = lire(a).musiqueReveal || {}; if (!mr.artiste && !mr.lien) { toast('Renseigne d\'abord un morceau'); return; } if (!SP.connecte()) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({ duree: 15 }, mr)); return; }
     case 'ecoutemb': { const mb = ED.cfg.musiqueBonus || {}; if (!SP.connecte() && !mb.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mb, { duree: 12 })); return; }
     case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
     case 'testjingle': SFX.jingle(); return;

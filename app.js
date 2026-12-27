@@ -568,6 +568,7 @@ function reveler(buzzWinner) {
   S.phase = 'reveal';
   if (Object.values(ok).some(Boolean)) SFX.good(); else SFX.bad();
   if (it.musique) setTimeout(() => MUSIC.resume(9000), 400);
+  else if (it.musiqueReveal && (it.musiqueReveal.artiste || it.musiqueReveal.lien)) { const run = S.run; setTimeout(() => { if (S.run === run && S.phase === 'reveal') MUSIC.start(Object.assign({ duree: 15 }, it.musiqueReveal)); }, 500); }
   broadcast();
 }
 function statsDe(pid) { return S.stats[pid] || (S.stats[pid] = { n: 0, ms: 0, bonnes: 0, rapide: null, buzzFaux: 0, buzzBons: 0, serieMax: 0, pire: null, rate: 0 }); }
@@ -1219,7 +1220,7 @@ function htmlReveal(m, it) {
     <div class="reveal">
       <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}</div>
       <h2 class="q-text small">${esc(it.question)}</h2>
-      ${it.musique ? `<div class="track">🎵 <b>${esc(it.musique.artiste)}</b> — ${esc(it.musique.titre)}</div>` : ''}
+      ${it.musique ? `<div class="track">🎵 <b>${esc(it.musique.artiste)}</b> — ${esc(it.musique.titre)}</div>` : it.musiqueReveal && it.musiqueReveal.artiste ? `<div class="track">🎵 <b>${esc(it.musiqueReveal.artiste)}</b> — ${esc(it.musiqueReveal.titre)}</div>` : ''}
       ${it.image ? `<div class="reveal-img"><img src="${esc(mediaUrl(it.image))}" alt=""></div>` : ''}
       ${corps}
       <div class="gains">${gains.map(([pid, g], i) => `<div class="gain" style="--c:${(S.players[pid] || {}).color};--i:${i}">${esc((S.players[pid] || {}).name)} <b>+${g}</b></div>`).join('') || '<div class="muted">Aucun point sur cette question</div>'}</div>

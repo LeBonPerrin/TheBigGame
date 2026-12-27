@@ -336,7 +336,12 @@ window.MANCHES = [
           "Umbrella",
           "November Rain"
         ],
-        "reponse": 0
+        "reponse": 0,
+        "musiqueReveal": {
+          "artiste": "Prince",
+          "titre": "Purple Rain",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -348,7 +353,12 @@ window.MANCHES = [
           "The Lion Sleeps Tonight",
           "Hungry Eyes"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "musiqueReveal": {
+          "artiste": "Survivor",
+          "titre": "Eye of the Tiger",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -360,7 +370,12 @@ window.MANCHES = [
           "Rocket Man",
           "Starman"
         ],
-        "reponse": 2
+        "reponse": 2,
+        "musiqueReveal": {
+          "artiste": "Elton John",
+          "titre": "Rocket Man",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -372,7 +387,12 @@ window.MANCHES = [
           "Cold Heart",
           "Baby Shark"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "musiqueReveal": {
+          "artiste": "Vanilla Ice",
+          "titre": "Ice Ice Baby",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -385,7 +405,12 @@ window.MANCHES = [
           "Take It Easy"
         ],
         "reponse": 1,
-        "double": true
+        "double": true,
+        "musiqueReveal": {
+          "artiste": "Eagles",
+          "titre": "Hotel California",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -397,7 +422,12 @@ window.MANCHES = [
           "The Lion Sleeps Tonight",
           "Hakuna Matata"
         ],
-        "reponse": 2
+        "reponse": 2,
+        "musiqueReveal": {
+          "artiste": "The Tokens",
+          "titre": "The Lion Sleeps Tonight",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -409,7 +439,12 @@ window.MANCHES = [
           "Alors on danse",
           "Je veux"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "musiqueReveal": {
+          "artiste": "Joe Dassin",
+          "titre": "Les Champs-Élysées",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "choix",
@@ -421,7 +456,12 @@ window.MANCHES = [
           "...Baby One More Time",
           "Toxic"
         ],
-        "reponse": 2
+        "reponse": 2,
+        "musiqueReveal": {
+          "artiste": "Britney Spears",
+          "titre": "...Baby One More Time",
+          "debut": "0:00"
+        }
       },
       {
         "mode": "merite",
