@@ -659,6 +659,8 @@ function afficherScores() {
   for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
   S.trophees = T.slice(0, 3);
   SFX.fanfare();
+  const mc = CFG.musiqueClassement;
+  if (mc && (mc.lien || mc.artiste || mc.fichier)) { const mi = S.mi; setTimeout(() => { if (S.phase === 'scores' && S.mi === mi) MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); }, 1200); }
   if (S.trophees[0] && CFG.voix.lireStats) setTimeout(() => { if (S.phase === 'scores') VOIX.speak(S.trophees[0].p); }, 2500);
   broadcast();
 }

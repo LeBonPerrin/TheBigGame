@@ -39,6 +39,8 @@ window.CONFIG = {
   spotifyClientId: "dbc805291b794decbd96da3349a479fe",          // ← colle ici le Client ID de ton appli Spotify (voir LISEZMOI)
   codeAdmin: "2712",            // ← code secret du téléphone admin (change-le !)
   // Barème (inspiré de Kahoot) : max par bonne réponse, la vitesse fait descendre jusqu'à la moitié
+  // Musique jouée pendant chaque classement entre les manches
+  musiqueClassement: { artiste: "The Greatest Bits", titre: "Mario Kart 8 Theme", lien: "https://open.spotify.com/track/3DRThoVWxEDR5ka2PxfOxN", debut: "0:00", duree: 20 },
   points: { choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 },
   compteARebours: true,         // 3-2-1 avant chaque question
   tempsDefaut: 20,              // secondes par question

@@ -158,6 +158,16 @@ function htmlPanneauEd() {
       ${champ('Points retirés pour un mauvais buzz', 'cfg.penaliteBuzz', 'num')}
       ${champ('Compte à rebours 3-2-1 avant chaque question', 'cfg.compteARebours', 'bool')}
     </div>
+    <h2>🎵 Musique du classement</h2>
+    <p class="muted small">Jouée à chaque classement entre les manches (laisser vide = pas de musique).</p>
+    <div class="ed-grid">
+      ${champ('Artiste', 'cfg.musiqueClassement.artiste')}
+      ${champ('Titre', 'cfg.musiqueClassement.titre')}
+      ${champ('Lien Spotify (facultatif, version exacte)', 'cfg.musiqueClassement.lien')}
+      ${champ('Départ (min:s)', 'cfg.musiqueClassement.debut')}
+      ${champ('Durée (secondes)', 'cfg.musiqueClassement.duree', 'num')}
+    </div>
+    <button class="ed-play" data-e="ecoutemc">▶ Écouter</button> <button data-e="stop">⏹</button>
     <h2>🏆 Barème des points</h2>
     <div class="ed-grid">
       ${champ('Choix multiple (max, selon la vitesse)', 'cfg.points.choix', 'num')}
@@ -392,6 +402,7 @@ async function clicEd(e) {
       toast(L[Math.floor(Math.random() * L.length)].replace(/\{(\w)\}/g, (_, k) => ex[k] ?? ''), 5000); return;
     }
     case 'piquedef': if (ED.cfg.piques) delete ED.cfg.piques[a]; break;
+    case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
     case 'testjingle': SFX.jingle(); return;
     case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
     case 'gen': return generer(+a, b);
