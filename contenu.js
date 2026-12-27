@@ -44,7 +44,7 @@ window.CONFIG = {
   musiqueClassement: { artiste: "The Greatest Bits", titre: "Mario Kart 8 Theme", lien: "https://open.spotify.com/track/3DRThoVWxEDR5ka2PxfOxN", debut: "0:00", duree: 20 },
   // Bonus du dernier : musique pendant le tirage (Les Dents de la mer)
   bonus: true,
-  musiqueBonus: { artiste: "John Williams", titre: "Jaws - Main Title", lien: "https://open.spotify.com/track/1iCmwaGmFJHML55zRaqVaC", debut: "0:21" },
+musiqueBonus: { artiste: "Keith & Matthew Strachan", titre: "Let's Play for One Million! (Qui veut gagner des millions)", lien: "https://open.spotify.com/track/7s2grKu5O94hPZIxxa0HMB", debut: "0:00" },
   points: { choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 },
   compteARebours: true,         // 3-2-1 avant chaque question
   tempsDefaut: 20,              // secondes par question
