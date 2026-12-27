@@ -124,225 +124,226 @@ window.MANCHES = [
     ]
   },
   {
-    "titre": "Blind test – Des années 60 à 2010",
-    "sousTitre": "Choisis la bonne réponse, le plus vite possible !",
+    "titre": "Blind test – En quelle année ?",
+    "sousTitre": "Écoute bien… et trouve l'année de sortie du titre !",
     "theme": "retro",
-    "intro": "On commence en douceur : un voyage des années soixante jusqu'aux années deux mille dix.",
+    "intro": "Première manche : on écoute un tube des années soixante à deux mille dix, et vous devez trouver en quelle année il est sorti.",
     "items": [
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 60)",
-        "musique": {
-          "artiste": "The Beatles",
-          "titre": "Here Comes The Sun",
-          "debut": "0:00"
-        },
-        "choix": [
-          "Let It Be",
-          "Here Comes The Sun",
-          "Hey Jude",
-          "Yesterday"
-        ],
-        "reponse": 1
-      },
-      {
-        "mode": "choix",
-        "question": "Qui joue ce morceau ? (années 60)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "The Rolling Stones",
           "titre": "(I Can't Get No) Satisfaction",
           "debut": "0:00"
         },
         "choix": [
-          "The Beatles",
-          "The Rolling Stones",
-          "The Who",
-          "The Kinks"
+          "1960",
+          "1965",
+          "1970",
+          "1974"
         ],
         "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 70)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
-          "artiste": "Claude François",
-          "titre": "Alexandrie Alexandra",
+          "artiste": "The Beatles",
+          "titre": "Here Comes The Sun",
           "debut": "0:00"
         },
         "choix": [
-          "Le téléphone pleure",
-          "Alexandrie Alexandra",
-          "Cette année-là",
-          "Magnolias for Ever"
+          "1963",
+          "1969",
+          "1974",
+          "1979"
         ],
         "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Qui chante ? (années 70)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "ABBA",
           "titre": "Dancing Queen",
           "debut": "0:00"
         },
         "choix": [
-          "Boney M.",
-          "Bee Gees",
-          "ABBA",
-          "Village People"
+          "1972",
+          "1976",
+          "1980",
+          "1984"
+        ],
+        "reponse": 1
+      },
+      {
+        "mode": "choix",
+        "question": "En quelle année est sorti ce titre ?",
+        "musique": {
+          "artiste": "Claude François",
+          "titre": "Alexandrie Alexandra",
+          "debut": "0:00"
+        },
+        "choix": [
+          "1971",
+          "1974",
+          "1978",
+          "1982"
         ],
         "reponse": 2
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 80)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Michael Jackson",
           "titre": "Billie Jean",
           "debut": "0:00"
         },
         "choix": [
-          "Thriller",
-          "Beat It",
-          "Bad",
-          "Billie Jean",
-          "Smooth Criminal",
-          "Black or White"
+          "1978",
+          "1983",
+          "1987",
+          "1991"
         ],
-        "reponse": 3
+        "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel groupe ? (années 80)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
-          "artiste": "Indochine",
-          "titre": "L'aventurier",
-          "debut": "0:00"
+          "artiste": "Jean-Jacques Goldman",
+          "titre": "Envole-moi",
+          "debut": "0:54",
+          "lien": "https://open.spotify.com/track/0DVC2pMTkDmkoAW3XyIdYe"
         },
         "choix": [
-          "Téléphone",
-          "Noir Désir",
-          "Indochine",
-          "Les Rita Mitsouko"
+          "1979",
+          "1984",
+          "1988",
+          "1992"
         ],
-        "reponse": 2
+        "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 80)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Bon Jovi",
           "titre": "Livin' On A Prayer",
           "debut": "0:00"
         },
         "choix": [
-          "It's My Life",
-          "Always",
-          "Livin' On A Prayer",
-          "Bed of Roses"
+          "1981",
+          "1986",
+          "1990",
+          "1994"
+        ],
+        "reponse": 1
+      },
+      {
+        "mode": "choix",
+        "question": "En quelle année est sorti ce titre ?",
+        "musique": {
+          "artiste": "Pierre Bachelet",
+          "titre": "Vingt ans",
+          "debut": "0:10",
+          "lien": "https://open.spotify.com/track/1kFzGRpOROfp94buXJPvnl"
+        },
+        "choix": [
+          "1980",
+          "1983",
+          "1987",
+          "1991"
         ],
         "reponse": 2,
         "double": true
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 90)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Haddaway",
           "titre": "What Is Love",
           "debut": "0:00"
         },
         "choix": [
-          "Rhythm Is a Dancer",
-          "What Is Love",
-          "Mr. Vain",
-          "The Rhythm of the Night"
+          "1988",
+          "1993",
+          "1997",
+          "2001"
         ],
         "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Qui chante ? (années 90)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Spice Girls",
           "titre": "Wannabe",
           "debut": "0:00"
         },
         "choix": [
-          "All Saints",
-          "Destiny's Child",
-          "Spice Girls",
-          "TLC"
-        ],
-        "reponse": 2
-      },
-      {
-        "mode": "choix",
-        "question": "Quel groupe ? (années 90)",
-        "musique": {
-          "artiste": "Aqua",
-          "titre": "Barbie Girl",
-          "debut": "0:00"
-        },
-        "choix": [
-          "Vengaboys",
-          "Aqua",
-          "Eiffel 65",
-          "Scooter"
+          "1991",
+          "1996",
+          "2000",
+          "2003"
         ],
         "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Qui est-ce ? (années 2000)",
+        "question": "En quelle année est sorti ce titre ?",
+        "musique": {
+          "artiste": "Elvis Crespo",
+          "titre": "Suavemente",
+          "debut": "0:08",
+          "lien": "https://open.spotify.com/track/7JIjUx3GsL0upxmNJacmtz"
+        },
+        "choix": [
+          "1993",
+          "1998",
+          "2002",
+          "2005"
+        ],
+        "reponse": 1
+      },
+      {
+        "mode": "choix",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Daft Punk",
           "titre": "One More Time",
           "debut": "0:00"
         },
         "choix": [
-          "Justice",
-          "David Guetta",
-          "Daft Punk",
-          "Bob Sinclar"
+          "1996",
+          "2000",
+          "2004",
+          "2007"
         ],
-        "reponse": 2
+        "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 2000)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Diam's",
           "titre": "La boulette",
           "debut": "0:00"
         },
         "choix": [
-          "DJ",
-          "Confessions nocturnes",
-          "La boulette",
-          "Ma souffrance"
+          "2002",
+          "2006",
+          "2009",
+          "2012"
         ],
-        "reponse": 2
+        "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 2010)",
-        "musique": {
-          "artiste": "Pharrell Williams",
-          "titre": "Happy",
-          "debut": "0:00"
-        },
-        "choix": [
-          "Get Lucky",
-          "Uptown Funk",
-          "Happy",
-          "Blurred Lines"
-        ],
-        "reponse": 2
-      },
-      {
-        "mode": "choix",
-        "question": "Quel est ce titre de Daft Punk ? (années 2010)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "Daft Punk",
           "titre": "Giorgio by Moroder",
@@ -350,26 +351,26 @@ window.MANCHES = [
           "debut": "1:40"
         },
         "choix": [
-          "Get Lucky",
-          "Instant Crush",
-          "Giorgio by Moroder",
-          "Lose Yourself to Dance"
+          "2008",
+          "2013",
+          "2016",
+          "2019"
         ],
-        "reponse": 2
+        "reponse": 1
       },
       {
         "mode": "choix",
-        "question": "Quel est ce titre ? (années 2010)",
+        "question": "En quelle année est sorti ce titre ?",
         "musique": {
           "artiste": "GIMS",
           "titre": "Bella",
           "debut": "0:00"
         },
         "choix": [
-          "Sapés comme jamais",
-          "Bella",
-          "J'me tire",
-          "Est-ce que tu m'aimes ?"
+          "2009",
+          "2013",
+          "2016",
+          "2019"
         ],
         "reponse": 1,
         "double": true
@@ -529,7 +530,7 @@ window.MANCHES = [
     ]
   },
   {
-    "titre": "Buzzer – Rap FR, électro, films & tubes",
+    "titre": "Manche mixte – buzzer, films & tubes",
     "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
     "theme": "battle",
     "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
@@ -547,47 +548,39 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Électro",
+        "question": "Mystère 🎧",
         "musique": {
-          "artiste": "David Guetta",
-          "titre": "Titanium",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "À compléter",
+          "titre": "Morceau 1",
+          "debut": "0:36",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/4EchqUKQ3qAQuRNKmeIpnf"
         },
-        "reponse": "David Guetta – Titanium"
+        "reponse": "À compléter dans les paramètres"
       },
       {
         "mode": "buzzer",
-        "question": "Rap français",
+        "question": "Pop italienne",
         "musique": {
-          "artiste": "Sexion d'Assaut",
-          "titre": "Désolé",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "The Kolors",
+          "titre": "ITALODISCO",
+          "debut": "0:33",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/3QAU2pj4LUKf7yaTgANlQV"
         },
-        "reponse": "Sexion d'Assaut – Désolé"
+        "reponse": "The Kolors – ITALODISCO"
       },
       {
         "mode": "buzzer",
-        "question": "Électro",
+        "question": "R&B / Hip-hop",
         "musique": {
-          "artiste": "Swedish House Mafia",
-          "titre": "Don't You Worry Child",
+          "artiste": "DJ Khaled",
+          "titre": "Wild Thoughts",
           "debut": "0:00",
-          "duree": 40
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/1OAh8uOEOvTDqkKFsKksCi"
         },
-        "reponse": "Swedish House Mafia – Don't You Worry Child"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Années 60",
-        "musique": {
-          "artiste": "France Gall",
-          "titre": "Poupée de cire, poupée de son",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "France Gall – Poupée de cire, poupée de son"
+        "reponse": "DJ Khaled feat. Rihanna & Bryson Tiller – Wild Thoughts"
       },
       {
         "mode": "buzzer",
@@ -604,12 +597,49 @@ window.MANCHES = [
         "mode": "buzzer",
         "question": "Rap français",
         "musique": {
-          "artiste": "Jul",
-          "titre": "Tchikita",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "Naps",
+          "titre": "En détente",
+          "debut": "0:10",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/5HerMpAegwiAAFOIXNCxED"
         },
-        "reponse": "Jul – Tchikita"
+        "reponse": "Naps – En détente"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Mystère 🎧",
+        "musique": {
+          "artiste": "À compléter",
+          "titre": "Morceau 2",
+          "debut": "0:04",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/7lQ8MOhq6IN2w8EYcFNSUk"
+        },
+        "reponse": "À compléter dans les paramètres"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Électro",
+        "musique": {
+          "artiste": "Axwell /\\ Ingrosso",
+          "titre": "More Than You Know",
+          "debut": "0:42",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/6C09ToLEI6k4HOaXBRW49m"
+        },
+        "reponse": "Axwell /\\ Ingrosso – More Than You Know"
+      },
+      {
+        "mode": "buzzer",
+        "question": "Rap français",
+        "musique": {
+          "artiste": "Népal",
+          "titre": "Babylone",
+          "debut": "0:25",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/5pZJSiwMzuiwP4AIlNbRDZ"
+        },
+        "reponse": "Népal – Babylone"
       },
       {
         "mode": "buzzer",
@@ -695,59 +725,44 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Rap français",
+        "question": "Années 90",
         "musique": {
-          "artiste": "PNL",
-          "titre": "Au DD",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "PNL – Au DD"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Rap français",
-        "musique": {
-          "artiste": "Naps",
-          "titre": "En détente",
-          "debut": "0:00",
+          "artiste": "Scatman John",
+          "titre": "Scatman (ski-ba-bop-ba-dop-bop)",
+          "debut": "0:06",
           "duree": 40,
-          "lien": "https://open.spotify.com/track/5HerMpAegwiAAFOIXNCxED"
+          "lien": "https://open.spotify.com/track/623rRTKwGmgjH6sjE9uWLh"
         },
-        "reponse": "Naps – En détente"
+        "reponse": "Scatman John – Scatman"
       },
       {
         "mode": "buzzer",
-        "question": "Pop urbaine",
+        "question": "Électro / dance",
         "musique": {
-          "artiste": "Aya Nakamura",
-          "titre": "Djadja",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "Gigi D'Agostino",
+          "titre": "L'Amour Toujours",
+          "debut": "0:14",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/52LJ3hyknOijCrE5gCD0rE"
         },
-        "reponse": "Aya Nakamura – Djadja"
+        "reponse": "Gigi D'Agostino – L'Amour Toujours"
       },
       {
-        "mode": "buzzer",
-        "question": "Années 70",
+        "mode": "choix",
+        "question": "🏟️ À quelle finale associe-t-on cette chanson ?",
         "musique": {
-          "artiste": "Boney M.",
-          "titre": "Rasputin",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "Los Palmeras",
+          "titre": "El Bombón",
+          "lien": "https://open.spotify.com/track/68drjp77R32xEkzP1vxlF6",
+          "debut": "0:25"
         },
-        "reponse": "Boney M. – Rasputin"
-      },
-      {
-        "mode": "buzzer",
-        "question": "Électro",
-        "musique": {
-          "artiste": "Afrojack",
-          "titre": "Take Over Control",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "Afrojack – Take Over Control"
+        "choix": [
+          "Finale de la Copa Sudamericana 2019",
+          "Finale de la Copa América 2022",
+          "Finale de la Coupe de Colombie 2025",
+          "Finale de la Coupe d'Argentine 2026"
+        ],
+        "reponse": 0
       },
       {
         "mode": "buzzer",
