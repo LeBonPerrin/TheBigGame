@@ -548,15 +548,15 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Mystère 🎧",
+        "question": "Rock / punk",
         "musique": {
-          "artiste": "À compléter",
-          "titre": "Morceau 1",
+          "artiste": "The Offspring",
+          "titre": "The Kids Aren't Alright",
           "debut": "0:36",
           "duree": 40,
           "lien": "https://open.spotify.com/track/4EchqUKQ3qAQuRNKmeIpnf"
         },
-        "reponse": "À compléter dans les paramètres"
+        "reponse": "The Offspring – The Kids Aren't Alright"
       },
       {
         "mode": "buzzer",
