@@ -293,7 +293,7 @@ function htmlQuestion(i, k, it) {
       <div class="ed-grid">${champ('Artiste', `${p}.musique.artiste`)}${champ('Titre', `${p}.musique.titre`)}</div>
       <div class="ed-srch"><input data-srch="${p}" placeholder="🔎 Chercher un morceau sur Spotify…" value="${esc(SRCH[p] ? SRCH[p].q : '')}"><button data-e="srch" data-a="${p}">Chercher</button></div>
       <div class="ed-res">${SRCH[p] && SRCH[p].res ? SRCH[p].res.map((t, j) => `<div class="ed-r"><span><b>${esc(t.artiste)}</b> – ${esc(t.titre)} <span class="muted small">${esc(t.album || '')}</span></span><button data-e="pick" data-a="${p}" data-b="${j}">Utiliser</button></div>`).join('') || '<div class="muted">Aucun résultat</div>' : ''}</div>
-      ${mu.lien ? `<div class="muted small">Morceau fixé : ${esc(mu.lien)} <button class="ed-mini" data-e="unlien" data-a="${p}">✕</button></div>` : ''}
+      <div class="ed-lien">${champ('Lien ou ID Spotify (colle le lien « Partager › Copier le lien » ou le track ID)', `${p}.musique.lien`, 'text', 'placeholder="https://open.spotify.com/track/… ou 4EchqUKQ3qAQuRNKmeIpnf"')}${mu.lien ? `<button class="ed-mini" data-e="unlien" data-a="${p}" title="Retirer le lien">✕</button>` : ''}</div>
       <div class="ed-tc">
         <label class="ed-f"><span>Départ de l'extrait (min:s)</span><input data-f="${p}.musique.debut" value="${esc(mu.debut || '0:00')}" class="tc"></label>
         <button data-e="tcm" data-a="${p}">−5 s</button><button data-e="tcp" data-a="${p}">+5 s</button>
@@ -356,6 +356,27 @@ function changeEd(e) {
   if (t.dataset.eMedia) return changerMedia(t.dataset.eMedia, t.value);
   if (t.dataset.file) return fichierChoisi(t);
   if (t.dataset.f && (t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'range')) appliquerChamp(t, !!t.dataset.r);
+  if (t.dataset.f && /\.lien$/.test(t.dataset.f)) remplirDepuisLien(t.dataset.f);
+}
+/* lien Spotify : accepte un lien open.spotify.com, une URI spotify:track:… ou le track ID seul */
+function idSpotify(v) { const m = String(v || '').trim().match(/(?:track[/:])?([A-Za-z0-9]{22})(?![A-Za-z0-9])/); return m ? m[1] : null; }
+async function remplirDepuisLien(path) {
+  const id = idSpotify(lire(path));
+  if (!id) return;
+  ecrire(path, 'https://open.spotify.com/track/' + id); sauverEd();
+  const mu = lire(path.replace(/\.lien$/, ''));
+  if (SP.connecte()) {
+    try {
+      const t = await SP.api('GET', '/tracks/' + id);
+      if (t && t.name) {
+        const x = infosPiste(t); mu.artiste = x.artiste; mu.titre = x.titre;
+        const pm = path.match(/^(m\.\d+\.items\.\d+)\.musique\.lien$/);
+        if (pm) { const it = lire(pm[1]); if (it.mode !== 'choix' && it.mode !== 'estimation') it.reponse = `${x.artiste} – ${x.titre}`; }
+        sauverEd(); toast('✅ ' + x.artiste + ' – ' + x.titre);
+      } else toast('⚠️ Morceau introuvable avec cet ID');
+    } catch (e) { toast('⚠️ ' + e.message); }
+  } else toast('🔗 Lien enregistré (connecte Spotify pour remplir artiste et titre automatiquement)');
+  rendreEd();
 }
 function appliquerChamp(t, rerendre) {
   let v = t.value;

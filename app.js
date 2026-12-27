@@ -326,7 +326,7 @@ const SP = {
   key(m) { return norm(m.artiste) + '|' + norm(m.titre); },
   async resolve(m) {
     if (m.uri) return { uri: m.uri };
-    const lm = m.lien && String(m.lien).match(/track[/:]([A-Za-z0-9]+)/);
+    const lm = m.lien && (String(m.lien).match(/track[/:]([A-Za-z0-9]{22})/) || String(m.lien).trim().match(/^([A-Za-z0-9]{22})$/));
     if (lm) return { uri: 'spotify:track:' + lm[1], nom: m.titre, artiste: m.artiste };
     const k = this.key(m);
     if (this.cache[k]) return this.cache[k];

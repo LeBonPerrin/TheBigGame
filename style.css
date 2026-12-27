@@ -529,3 +529,5 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .rg-points span{width:14px;height:14px;border-radius:50%;background:var(--bord)}
 .rg-points span.on{background:var(--accent);transform:scale(1.3)}
 .x2.entr{background:#3ddc97;color:#111;transform:rotate(-2deg)}
+.ed-lien { display: flex; align-items: flex-end; gap: 6px; }
+.ed-lien .ed-f { flex: 1; }
