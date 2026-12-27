@@ -607,15 +607,15 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Mystère 🎧",
+        "question": "Rap US",
         "musique": {
-          "artiste": "À compléter",
-          "titre": "Morceau 2",
+          "artiste": "Eminem",
+          "titre": "Without Me",
           "debut": "0:04",
           "duree": 40,
           "lien": "https://open.spotify.com/track/7lQ8MOhq6IN2w8EYcFNSUk"
         },
-        "reponse": "À compléter dans les paramètres"
+        "reponse": "Eminem – Without Me"
       },
       {
         "mode": "buzzer",
