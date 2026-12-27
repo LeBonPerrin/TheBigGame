@@ -168,6 +168,17 @@ function htmlPanneauEd() {
       ${champ('Durée (secondes)', 'cfg.musiqueClassement.duree', 'num')}
     </div>
     <button class="ed-play" data-e="ecoutemc">▶ Écouter</button> <button data-e="stop">⏹</button>
+    <h2>🎰 Bonus du dernier</h2>
+    <p class="muted small">Après chaque classement (sauf le dernier), le dernier lance une machine à sous et gagne un bonus : carapace, éclair, fusée, champignon, aimant ou poulpe.</p>
+    <div class="ed-grid">${champ('Activer le bonus du dernier', 'cfg.bonus', 'boolDef')}</div>
+    <div class="ed-grid">
+      ${champ('Musique du tirage — artiste', 'cfg.musiqueBonus.artiste')}
+      ${champ('Musique du tirage — titre', 'cfg.musiqueBonus.titre')}
+      ${champ('Lien Spotify (facultatif)', 'cfg.musiqueBonus.lien')}
+      ${champ('Départ (min:s)', 'cfg.musiqueBonus.debut')}
+    </div>
+    <button class="ed-play" data-e="ecoutemb">▶ Écouter la musique du tirage</button> <button data-e="stop">⏹</button>
+    ${htmlVoixRec('cfg.sonBonus', 'Son quand le bonus apparaît (fichier audio, sinon fanfare intégrée)')}
     <h2>🏆 Barème des points</h2>
     <div class="ed-grid">
       ${champ('Choix multiple (max, selon la vitesse)', 'cfg.points.choix', 'num')}
@@ -402,6 +413,7 @@ async function clicEd(e) {
       toast(L[Math.floor(Math.random() * L.length)].replace(/\{(\w)\}/g, (_, k) => ex[k] ?? ''), 5000); return;
     }
     case 'piquedef': if (ED.cfg.piques) delete ED.cfg.piques[a]; break;
+    case 'ecoutemb': { const mb = ED.cfg.musiqueBonus || {}; if (!SP.connecte() && !mb.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mb, { duree: 12 })); return; }
     case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
     case 'testjingle': SFX.jingle(); return;
     case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;

@@ -189,6 +189,7 @@ const SFX = {
     });
   },
   klaxon() { for (const t of [0, .45]) [440, 554, 659].forEach(f => this.tone(f, .38, 'sawtooth', .09, t)); },
+  coffre() { [392, 494, 587, 784, 988, 1175].forEach((f, i) => this.tone(f, .5, 'triangle', .12, i * .11)); [1568, 1976, 2349].forEach(f => this.tone(f, 1.6, 'sine', .07, .75)); },
   tada() { [523, 659, 784, 1047].forEach(f => this.tone(f, 1.2, 'triangle', .12, .15)); this.tone(392, .12, 'triangle', .12); }
 };
 
@@ -402,7 +403,7 @@ function etatInitial() {
 }
 function sauver() {
   const { players, mi, ii, phase } = S;
-  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [] });
+  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [], bonusHist: S.bonusHist || [] });
 }
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
@@ -437,7 +438,9 @@ function libelleSuivant() {
     case 'question': return '⏹ Arrêter le chrono';
     case 'validation': return item() && item().mode === 'merite' ? '🏁 Révéler les gagnants' : '✅ Valider et révéler';
     case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : '🏆 Classement de la manche';
-    case 'scores': return S.mi + 1 < MANCHES.length ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '🏆 Podium final';
+    case 'bonus': return S.bonus && S.bonus.etat === 'attente' ? '🎰 Lancer à sa place' : S.bonus && S.bonus.etat === 'fini' ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '';
+    case 'scores': if (S.mi + 1 < MANCHES.length && bonusPossible()) return '🎰 Bonus du dernier';
+      return S.mi + 1 < MANCHES.length ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '🏆 Podium final';
     case 'pause': return '▶ Reprendre la partie';
     case 'fin': return '🔁 Nouvelle partie (mêmes joueurs)';
     default: return '';
@@ -538,6 +541,7 @@ function reveler(buzzWinner) {
     if (buzzWinner) { ok[buzzWinner] = true; gains[buzzWinner] = Math.round(CFG.points.buzzer * multiplicateur()); }
     for (const pid of S.buzz.locked) { ok[pid] = false; if (CFG.penaliteBuzz) gains[pid] = -CFG.penaliteBuzz; }
   }
+  if (S.champi) { if (gains[S.champi] > 0) gains[S.champi] *= 2; S.champiUtilise = S.champi; S.champi = null; }
   for (const p of joueurs()) {
     const g = gains[p.id] || 0;
     p.score += g; p.last = g;
@@ -652,6 +656,89 @@ function calculerTrophees() {
   for (const t of T) t.p = t.d;
   return T;
 }
+/* ---------- bonus du dernier (machine à sous) ---------- */
+const BONUS = [
+  { id: 'carapace', e: '🐢', nom: 'Carapace', desc: 'Le premier perd 300 points !' },
+  { id: 'eclair', e: '⚡', nom: 'Éclair', desc: 'Tous les autres perdent 200 points, et toi tu en gagnes 200 !' },
+  { id: 'fusee', e: '🚀', nom: 'Fusée', desc: '+500 points direct !' },
+  { id: 'champi', e: '🍄', nom: 'Champignon', desc: 'Tes points comptent double à la prochaine question !' },
+  { id: 'aimant', e: '🧲', nom: 'Aimant', desc: 'Tu piques 300 points au joueur juste devant toi !' },
+  { id: 'poulpe', e: '🐙', nom: 'Poulpe', desc: 'Jet d\'encre ! Pendant la prochaine manche, l\'écran des autres est taché au début de chaque question.' }
+];
+const BONUS_TOURNE = 12000; // durée du tirage (suspense)
+function bonusPossible() { return CFG.bonus !== false && S.mi + 1 < MANCHES.length && joueurs().length >= 2; }
+function lancerPhaseBonus() {
+  MUSIC.stop();
+  const c = classement(), dernier = c[c.length - 1];
+  S.phase = 'bonus'; S.bonus = { pid: dernier.id, etat: 'attente', res: null, deltas: [] };
+  SFX.klaxon();
+  if (dernier.bot) setTimeout(() => { if (S.phase === 'bonus' && S.bonus.etat === 'attente') tirerBonus(); }, 2500);
+  broadcast();
+}
+function tirerBonus() {
+  if (S.phase !== 'bonus' || S.bonus.etat !== 'attente') return;
+  S.bonus.etat = 'tourne'; S.bonus.debut = Date.now();
+  // chaque bonus ne sort qu'une fois dans la partie
+  const sortis = (S.bonusHist || []).map(x => x.res);
+  let dispo = BONUS.filter(x => !sortis.includes(x.id)); if (!dispo.length) dispo = BONUS;
+  S.bonus.res = dispo[Math.floor(Math.random() * dispo.length)].id;
+  const mb = CFG.musiqueBonus;
+  if (mb && (mb.lien || mb.artiste || mb.fichier)) MUSIC.start(Object.assign({}, mb, { duree: BONUS_TOURNE / 1000 + 1 }));
+  const run = S.bonus.debut;
+  setTimeout(() => { if (S.phase === 'bonus' && S.bonus.debut === run) revelerBonus(); }, BONUS_TOURNE);
+  broadcast();
+}
+function revelerBonus() {
+  const b = S.bonus, moi = S.players[b.pid]; if (!moi) return;
+  MUSIC.stop();
+  const c = classement(), d = [];
+  const ajoute = (p, v) => { if (!p || !v) return; p.score += v; d.push({ name: p.name, v, color: p.color }); };
+  switch (b.res) {
+    case 'carapace': if (c[0] && c[0].id !== moi.id) ajoute(c[0], -300); break;
+    case 'eclair': for (const p of joueurs()) if (p.id !== moi.id) ajoute(p, -200); ajoute(moi, 200); break;
+    case 'fusee': ajoute(moi, 500); break;
+    case 'champi': S.champi = moi.id; break;
+    case 'aimant': { const i = c.findIndex(p => p.id === moi.id); const devant = c[i - 1]; if (devant) { ajoute(devant, -300); ajoute(moi, 300); } break; }
+    case 'poulpe': S.encre = { pid: moi.id, mi: S.mi + 1 }; break;
+  }
+  b.deltas = d; b.etat = 'fini';
+  (S.bonusHist || (S.bonusHist = [])).push({ mi: S.mi + 1, res: b.res, name: moi.name });
+  const sb = CFG.sonBonus;
+  if (sb) jouerAudio(sb); else SFX.coffre();
+  confetti(2500);
+  broadcast();
+}
+function htmlBonus() {
+  const b = S.bonus, p = S.players[b.pid] || {};
+  const res = BONUS.find(x => x.id === b.res);
+  if (b.etat === 'fini' && res) return `
+    <div class="bonus fini">
+      <div class="bonus-qui">${esc(p.name)} obtient…</div>
+      <div class="bonus-objet">${res.e}</div>
+      <div class="bonus-nom">${esc(res.nom)} !</div>
+      <div class="bonus-desc">${esc(res.desc)}</div>
+      <div class="gains">${b.deltas.map((x, i) => `<div class="gain" style="--c:${x.color};--i:${i}">${esc(x.name)} <b>${x.v > 0 ? '+' : ''}${x.v}</b></div>`).join('')}</div>
+    </div>`;
+  return `
+    <div class="bonus">
+      <h1 class="titre-jeu">🎰 Le bonus du dernier</h1>
+      <div class="bonus-qui"><span class="bonus-nomj" style="--c:${p.color}">${esc(p.name)}</span> ${b.etat === 'attente' ? 'peut lancer la machine depuis son téléphone !' : 'tente sa chance…'}</div>
+      <div class="machine ${b.etat}">${[0, 1, 2].map(i => `<div class="rouleau"><span id="rl${i}">${BONUS[i * 2].e}</span></div>`).join('')}</div>
+      <div class="bonus-liste">${BONUS.map(x => `<span title="${esc(x.desc)}">${x.e} ${esc(x.nom)}</span>`).join('')}</div>
+    </div>`;
+}
+function boucleBonus(now) {
+  const b = S.bonus; if (!b || b.etat !== 'tourne') return;
+  const t = now - b.debut, res = BONUS.find(x => x.id === b.res);
+  const arrets = [BONUS_TOURNE * 0.45, BONUS_TOURNE * 0.7, BONUS_TOURNE * 0.97];
+  for (let i = 0; i < 3; i++) {
+    const el = $('#rl' + i); if (!el) continue;
+    if (t >= arrets[i]) { if (el.textContent !== res.e) { el.textContent = res.e; el.parentElement.classList.add('arret'); SFX.tone(220 + i * 110, .25, 'square', .12); } continue; }
+    // ralentit progressivement avant l'arrêt
+    const reste = arrets[i] - t, pas = reste < 1500 ? 380 : reste < 3000 ? 200 : 90;
+    if (!el._t || now - el._t > pas) { el._t = now; el.textContent = BONUS[Math.floor(Math.random() * BONUS.length)].e; SFX.tone(900, .03, 'square', .03); }
+  }
+}
 function afficherScores() {
   MUSIC.stop(); VOIX.stop();
   S.phase = 'scores'; S.prev = Object.assign({}, S.mancheStart);
@@ -684,8 +771,10 @@ function commande(cmd, arg) {
       if (S.phase === 'question') return finQuestion();
       if (S.phase === 'validation') return reveler();
       if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
-      if (S.phase === 'scores' && S.mi + 1 < MANCHES.length && m.pauseApres) { S.phase = 'pause'; S.pauseFin = Date.now() + m.pauseApres * 60000; S.pauseSonnee = false; SFX.tada(); broadcast(); return; }
-      if (S.phase === 'pause') return demarrerManche(S.mi + 1);
+      if (S.phase === 'scores' && bonusPossible()) return lancerPhaseBonus();
+      if (S.phase === 'bonus') { if (S.bonus.etat === 'attente') return tirerBonus(); if (S.bonus.etat !== 'fini') return; }
+      if ((S.phase === 'scores' || S.phase === 'bonus') && S.mi + 1 < MANCHES.length && m.pauseApres) { S.phase = 'pause'; S.pauseFin = Date.now() + m.pauseApres * 60000; S.pauseSonnee = false; SFX.tada(); broadcast(); return; }
+      if (S.phase === 'pause' || S.phase === 'bonus') return demarrerManche(S.mi + 1);
       if (S.phase === 'scores') return S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : finPartie();
       if (S.phase === 'fin') return commande('reset', 'garder');
       return;
@@ -754,7 +843,7 @@ function commande(cmd, arg) {
     case 'classement': S.overlay = S.overlay === 'classement' ? null : 'classement'; broadcast(); return;
     case 'terminer': if (!['lobby', 'reprise', 'fin'].includes(S.phase)) { VOIX.stop(); finPartie(); } return;
     case 'qr': S.overlay = S.overlay === 'qr' ? null : 'qr'; broadcast(); return;
-    case 'reset': MUSIC.stop(); VOIX.stop(); const pl = S.players, enTest = S.test; S = etatInitial();
+    case 'reset': MUSIC.stop(); VOIX.stop(); S.champi = null; S.encre = null; const pl = S.players, enTest = S.test; S = etatInitial();
       if (arg === 'garder') { S.players = pl; S.test = enTest; for (const p of joueurs()) { p.score = 0; p.last = 0; p.streak = 0; } }
       setTheme('fete'); broadcast(); return;
   }
@@ -825,6 +914,7 @@ function traiter(info, d, conn) {
     if (tous) finQuestion(); else broadcast();
     return;
   }
+  if (d.t === 'tirer' && info.pid && S.phase === 'bonus' && S.bonus && S.bonus.pid === info.pid) { tirerBonus(); return; }
   if (d.t === 'buzz' && info.pid && S.phase === 'question') {
     const it = item(); if (!it || it.mode !== 'buzzer' || S.buzz.locked.includes(info.pid)) return;
     S.phase = 'buzz'; S.buzz.who = info.pid; S.buzz.until = Date.now() + CFG.tempsBuzz * 1000;
@@ -849,6 +939,8 @@ function vueJoueur(pid) {
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
   };
+  if (S.phase === 'bonus' && S.bonus) { const res = BONUS.find(x => x.id === S.bonus.res); v.bonus = { me: S.bonus.pid === pid, name: (S.players[S.bonus.pid] || {}).name, etat: S.bonus.etat, res: S.bonus.etat === 'fini' && res ? { e: res.e, nom: res.nom, desc: res.desc } : null, delta: (S.bonus.deltas.find(x => x.name === (p || {}).name) || {}).v || 0 }; }
+  if (S.phase === 'question' && S.encre && S.encre.mi === S.mi && S.encre.pid !== pid) v.encre = true;
   if (S.flash) v.etoile = { id: S.flash.id, me: S.flash.pid === pid, name: S.flash.name, pts: S.flash.pts };
   if (S.phase === 'buzz') { const w = S.players[S.buzz.who]; v.buzz = { name: w ? w.name : '?', me: S.buzz.who === pid, remaining: S.buzz.until - Date.now() }; }
   if (S.phase === 'reveal' && S.reveal) v.reveal = { ok: !!S.reveal.ok[pid], gain: S.reveal.gains[pid] || 0, reponse: texteReponse(it), musique: texteMusique(it), participe: pid in S.reveal.ok || !!S.answers[pid] };
@@ -867,7 +959,8 @@ function vueAdmin() {
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
     players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot })), nbBannis: (S.bannis || []).length, overlay: S.overlay,
     nbRep: Object.keys(S.answers).length, nbOn: connectes().length,
-    spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test
+    spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test,
+    bonusHist: (S.bonusHist || []).map(x => { const b = BONUS.find(y => y.id === x.res) || {}; return `M${x.mi} · ${b.e} ${b.nom} → ${x.name}`; })
   };
 }
 
@@ -918,6 +1011,7 @@ function boucleHote() {
     if (rem <= 0) finQuestion();
   }
   if (S.phase === 'question') dessinerPixel();
+  if (S.phase === 'bonus') boucleBonus(now);
   if (S.phase === 'pause') {
     const r = Math.max(0, S.pauseFin - now), el = $('#pcount');
     if (el) el.textContent = r ? fmtMinSec(r) : 'C\'est reparti !';
@@ -936,7 +1030,7 @@ function boucleHote() {
 /* ---------- rendu écran principal ---------- */
 function cleHote() {
   const lob = (S.test ? 'T' : '') + (S.phase === 'lobby' || S.phase === 'reprise' ? joueurs().map(p => p.name + p.on).join(',') + peerReady + SP.status + SP.connecte() : '');
-  return [S.phase, S.mi, S.ii, S.run, S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
+  return [S.phase, S.mi, S.ii, S.run, S.bonus ? S.bonus.etat : '', S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
 }
 function renderHote() {
   if (document.title !== CFG.titre) document.title = CFG.titre;
@@ -1006,7 +1100,7 @@ function htmlHote() {
       ${it.musique ? `<div class="interro">${'<span>?</span>'.repeat(12)}</div>` : ''}
       <div class="q mode-${it.mode}">
         <div class="q-top">
-          <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}${it.double ? ' · <span class="mini-double">×2</span>' : ''}</div>
+          <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}${it.double ? ' · <span class="mini-double">×2</span>' : ''}${S.champi && S.players[S.champi] ? ` · 🍄 ${esc(S.players[S.champi].name)} ×2` : ''}${S.encre && S.encre.mi === S.mi && S.players[S.encre.pid] ? ` · 🐙 encre de ${esc(S.players[S.encre.pid].name)}` : ''}</div>
           <div class="timer"><div class="timer-bar" id="tbar"></div><span id="ttxt">${S.T}</span></div>
           <div id="answered" class="pill">${it.mode === 'buzzer' ? '' : '0 réponse'}</div>
         </div>
@@ -1035,6 +1129,7 @@ function htmlHote() {
       <div class="center"><div class="spinner big"></div><h2>L'animateur vérifie les réponses…</h2></div>`;
     case 'reveal': return htmlReveal(m, it);
     case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
+    case 'bonus': return htmlBonus();
     case 'pause': { const suiv = MANCHES[S.mi + 1]; return `
       <div class="pause">
         <div class="pause-e">☕</div>
@@ -1152,7 +1247,7 @@ function apresRenduHote() {
 /* ---------- panneau de contrôle (sur le PC) & télécommande ---------- */
 function htmlAdmin(v) {
   const it = v.item;
-  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', pause: 'Pause ☕', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
+  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', pause: 'Pause ☕', bonus: 'Bonus du dernier 🎰', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
   let h = `<div class="adm-head"><div><b>${esc(phaseNom)}</b>${v.manche ? ` · Manche ${v.manche.n} — ${v.ii >= 0 ? 'Q' + (v.ii + 1) + '/' + v.manche.total : 'intro'}` : ''}</div><div class="muted small">🎵 ${esc(v.spotify)} · 👥 ${v.nbOn}</div></div>`;
   if (v.phase === 'buzz') h += `<div class="adm-buzz"><div class="adm-buzzname">🔴 ${esc(v.buzz.name)}</div>
       <div class="adm-row"><button class="b-ok" data-cmd="juste">✅ Juste</button><button class="b-ko" data-cmd="faux">❌ Faux</button></div></div>`;
@@ -1169,6 +1264,7 @@ function htmlAdmin(v) {
   h += `<div class="adm-row small-b"><button data-cmd="pause">⏸ Pause</button><button data-cmd="play">▶ Lecture</button><button data-cmd="replay">🔁 Rejouer</button><button data-cmd="voix">🤫 Voix</button><button data-cmd="classement">📊</button></div>`;
   h += `<button class="b-qr ${v.overlay === 'qr' ? 'on' : ''}" data-cmd="qr">${v.overlay === 'qr' ? '✖ Masquer le QR code' : '📱 Afficher le QR code à la télé'}</button>`;
   h += `<div class="adm-sec">🎺 Ambiance</div><div class="adm-row small-b adm-sfx"><button data-cmd="sfx" data-arg="roulement">🥁 Roulement</button><button data-cmd="sfx" data-arg="applaudissements">👏 Bravo</button><button data-cmd="sfx" data-arg="trombone">🎺 Raté</button><button data-cmd="sfx" data-arg="klaxon">📯 Klaxon</button><button data-cmd="sfx" data-arg="tada">✨ Tada</button><button data-cmd="sfx" data-arg="jingle">🎵 Jingle</button></div>`;
+  if (v.bonusHist && v.bonusHist.length) h += `<div class="adm-sec">🎰 Bonus déjà tirés</div><div class="muted small">${v.bonusHist.map(esc).join('<br>')}</div>`;
   if (v.locked && v.locked.length) h += `<div class="muted small">Éliminés au buzzer : ${v.locked.map(esc).join(', ')}</div>`;
   if (v.answers.length && (v.phase === 'question' || v.phase === 'validation' || v.phase === 'reveal')) {
     const merite = it && it.mode === 'merite';
@@ -1283,7 +1379,7 @@ function initHote() {
   S = etatInitial();
   if (saved && saved.players && Object.keys(saved.players).length) {
     S.players = saved.players; for (const p of joueurs()) p.on = false;
-    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test; S.bannis = saved.bannis || [];
+    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test; S.bannis = saved.bannis || []; S.bonusHist = saved.bonusHist || [];
     for (const p of joueurs()) if (p.bot) p.on = true;
     if (saved.phase && saved.phase !== 'lobby' && saved.phase !== 'fin' && saved.mi >= 0) { S.phase = 'reprise'; S.mi = saved.mi; S.ii = saved.ii; }
   }
@@ -1403,6 +1499,7 @@ function initJoueur() {
     else if (a === 'texte') {
       const v = ($('#rep').value || '').trim(); if (!v || C.answered) return;
       C.answered = true; envoyer({ t: 'answer', v }); vibrate(40); renderJoueur(true);
+    } else if (a === 'tirer') { envoyer({ t: 'tirer' }); vibrate([100, 50, 100]); b.disabled = true; b.textContent = '…';
     } else if (a === 'buzz') { envoyer({ t: 'buzz' }); vibrate([60, 30, 60]); b.classList.add('pressed'); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('[data-j="texte"]') || $('[data-j="join"]'); if (b) b.click(); } });
@@ -1415,7 +1512,7 @@ function initJoueur() {
 }
 function cleJoueur(V) {
   if (!rejoint || !V || !V.me) return 'join' + rejoint;
-  return [V.phase, V.item && V.item.k, C.answered, V.me.locked, V.buzz && V.buzz.name, V.phase === 'lobby' ? V.nb : '', V.phase === 'scores' || V.phase === 'reveal' ? V.me.score : ''].join('|');
+  return [V.phase, V.bonus ? V.bonus.etat : '', V.item && V.item.k, C.answered, V.me.locked, V.buzz && V.buzz.name, V.phase === 'lobby' ? V.nb : '', V.phase === 'scores' || V.phase === 'reveal' ? V.me.score : ''].join('|');
 }
 function renderJoueur(force) {
   const V = C.V;
@@ -1453,7 +1550,12 @@ function htmlJoueur(V) {
         return `${top}${timer}<div class="ph-center"><button class="buzzer" data-j="buzz">BUZZ</button><p class="muted">${esc(it.question)}</p></div>`;
       }
       if (C.answered) return `${top}${timer}<div class="ph-center"><div class="ph-big spin">⏳</div><h2>Réponse envoyée !</h2><p class="muted">On attend les autres…</p></div>`;
-      if (it.mode === 'choix') return `${top}${timer}<p class="ph-q">${esc(it.question)}</p><div class="ph-choix n${it.choix.length}">${it.choix.map((c, i) => `<button class="ch c${i}" data-j="choix" data-v="${i}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span></button>`).join('')}</div>`;
+      if (it.mode === 'choix') {
+        // poulpe : deux réponses tachées d'encre pendant quelques secondes
+        let taches = [];
+        if (V.encre) { let h = 0; for (const ch of it.k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const idx = it.choix.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; } taches = idx.slice(0, 2); }
+        return `${top}${timer}${V.encre ? '<p class="ph-encre">🐙 Jet d\'encre !</p>' : ''}<p class="ph-q">${esc(it.question)}</p><div class="ph-choix n${it.choix.length}">${it.choix.map((c, i) => `<button class="ch c${i}" data-j="choix" data-v="${i}"><span class="sh">${SHAPES[i]}</span><span class="lb">${esc(c)}</span>${taches.includes(i) ? '<span class="tache"></span>' : ''}</button>`).join('')}</div>`;
+      }
       return `${top}${timer}<div class="ph-center"><p class="ph-q">${esc(it.question)}</p>
         ${it.mode === 'merite' ? `<textarea id="rep" rows="3" maxlength="140" placeholder="Ta réponse la plus créative 😏"></textarea>` : `<input id="rep" ${it.mode === 'estimation' ? 'inputmode="decimal" type="text" placeholder="Ton estimation' + (it.unite ? ' (' + esc(it.unite) + ')' : '') + '"' : `placeholder="${it.musique ? 'Artiste ou titre' : 'Ta réponse'}"`} autocomplete="off" maxlength="80">`}
         <button class="b-next" data-j="texte">Envoyer</button></div>`;
@@ -1470,6 +1572,12 @@ function htmlJoueur(V) {
         <p class="ph-rep">${esc(r.reponse)}</p>${r.musique && r.musique !== r.reponse ? `<p class="muted">🎵 ${esc(r.musique)}</p>` : ''}
         ${bon && me.streak >= 2 ? `<p>Série de ${me.streak} bonnes réponses !</p>` : ''}
         <p class="ph-rank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup> · ${me.score} pts</p></div>`;
+    }
+    case 'bonus': {
+      const b = V.bonus || {};
+      if (b.etat === 'fini' && b.res) return `${top}<div class="ph-center"><div class="ph-big pop">${b.res.e}</div><h1>${esc(b.res.nom)} !</h1><p>${b.me ? esc(b.res.desc) : esc(b.name) + ' a obtenu : ' + esc(b.res.desc)}</p>${b.delta ? `<div class="ph-gain">${b.delta > 0 ? '+' : ''}${b.delta}</div>` : ''}</div>`;
+      if (b.me && b.etat === 'attente') return `${top}<div class="ph-center"><div class="ph-num">Tu es dernier…</div><h2>mais tu as droit au bonus !</h2><button class="buzzer levier" data-j="tirer">🎰<br>LANCER</button></div>`;
+      return `${top}<div class="ph-center"><div class="ph-big spin">🎰</div><h2>${b.me ? 'La machine tourne…' : esc(b.name) + ' tente sa chance…'}</h2><p class="muted">Regarde la télé !</p></div>`;
     }
     case 'pause': return `${top}<div class="ph-center"><div class="ph-big">☕</div><h1>Pause !</h1><div class="ph-bigrank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup></div><p>${me.score} points</p><p class="muted">Garde ton téléphone à portée, on reprend bientôt.</p></div>`;
     case 'scores': return `${top}<div class="ph-center"><div class="ph-num">Classement</div><div class="ph-bigrank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup></div><p>${me.score} points</p><p class="muted">Regarde la télé !</p></div>`;
