@@ -403,7 +403,7 @@ function etatInitial() {
 }
 function sauver() {
   const { players, mi, ii, phase } = S;
-  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [], bonusHist: S.bonusHist || [] });
+  LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [], bonusHist: S.bonusHist || [], poulpeManche: S.poulpeManche });
 }
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
@@ -680,8 +680,20 @@ function tirerBonus() {
   S.bonus.etat = 'tourne'; S.bonus.debut = Date.now();
   // chaque bonus ne sort qu'une fois dans la partie
   const sortis = (S.bonusHist || []).map(x => x.res);
-  let dispo = BONUS.filter(x => !sortis.includes(x.id)); if (!dispo.length) dispo = BONUS;
-  S.bonus.res = dispo[Math.floor(Math.random() * dispo.length)].id;
+  // le poulpe ne sert que si la manche suivante est surtout en choix multiple :
+  // il est tiré au sort une seule fois parmi ces moments-là, et y tombe forcément
+  const avantChoix = i => { const n = MANCHES[i + 1]; return !!n && n.items.filter(x => x.mode === 'choix').length * 2 >= n.items.length; };
+  if (S.poulpeManche === undefined) {
+    const possibles = MANCHES.map((_, i) => i).filter(i => i >= S.mi && i + 1 < MANCHES.length && avantChoix(i));
+    S.poulpeManche = possibles.length ? possibles[Math.floor(Math.random() * possibles.length)] : -1;
+  }
+  let res;
+  if (S.mi === S.poulpeManche && !sortis.includes('poulpe')) res = 'poulpe';
+  else {
+    let dispo = BONUS.filter(x => x.id !== 'poulpe' && !sortis.includes(x.id)); if (!dispo.length) dispo = BONUS.filter(x => x.id !== 'poulpe');
+    res = dispo[Math.floor(Math.random() * dispo.length)].id;
+  }
+  S.bonus.res = res;
   const mb = CFG.musiqueBonus;
   if (mb && (mb.lien || mb.artiste || mb.fichier)) MUSIC.start(Object.assign({}, mb, { duree: BONUS_TOURNE / 1000 + 1 }));
   const run = S.bonus.debut;
@@ -1379,7 +1391,7 @@ function initHote() {
   S = etatInitial();
   if (saved && saved.players && Object.keys(saved.players).length) {
     S.players = saved.players; for (const p of joueurs()) p.on = false;
-    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test; S.bannis = saved.bannis || []; S.bonusHist = saved.bonusHist || [];
+    S.mancheStart = saved.mancheStart || {}; S.stats = saved.stats || {}; S.test = !!saved.test; S.bannis = saved.bannis || []; S.bonusHist = saved.bonusHist || []; if (saved.poulpeManche !== undefined && saved.poulpeManche !== null) S.poulpeManche = saved.poulpeManche;
     for (const p of joueurs()) if (p.bot) p.on = true;
     if (saved.phase && saved.phase !== 'lobby' && saved.phase !== 'fin' && saved.mi >= 0) { S.phase = 'reprise'; S.mi = saved.mi; S.ii = saved.ii; }
   }
