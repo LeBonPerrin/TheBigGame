@@ -332,8 +332,9 @@ const SP = {
     if (this.cache[k]) return this.cache[k];
     const qs = [`track:${m.titre} artist:${m.artiste}`, `${m.artiste} ${m.titre}`];
     for (const q of qs) {
-      const j = await this.api('GET', '/search?type=track&limit=1&q=' + encodeURIComponent(q));
-      const t = j && j.tracks && j.tracks.items && j.tracks.items[0];
+      const j = await this.api('GET', '/search?type=track&limit=5&q=' + encodeURIComponent(q));
+      const its = (j && j.tracks && j.tracks.items) || [];
+      const t = its.find(x => x.duration_ms > 60000) || its[0]; // évite les intros/extraits de quelques secondes
       if (t) {
         const res = { uri: t.uri, nom: t.name, artiste: t.artists.map(a => a.name).join(', '), album: t.album && t.album.name };
         this.cache[k] = res; LS.set('quizUris', this.cache); return res;
