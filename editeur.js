@@ -301,7 +301,7 @@ function htmlQuestion(i, k, it) {
         <button data-e="marque" data-a="${p}">📍 Départ = maintenant</button><button data-e="stop">⏹</button>
         <label class="ed-f ed-court"><span>Durée (s)</span><input type="number" data-f="${p}.musique.duree" data-t="num" value="${esc(mu.duree || '')}" placeholder="${ED.cfg.dureeExtrait}"></label>
       </div></div>`;
-  } else if (tm === 'emoji') media = champ('Émojis affichés en grand', `${p}.emoji`);
+  } else if (tm === 'emoji') media = champ('Émojis affichés en grand', `${p}.emoji`) + htmlPaletteEmoji(p);
   else if (tm === 'image') {
     const url = mediaUrl(it.image);
     media = `<div class="ed-img">
@@ -317,8 +317,12 @@ function htmlQuestion(i, k, it) {
   }
   if (tm !== 'musique') {
     const mr = it.musiqueReveal || {};
-    media += `<details class="ed-mr" ${mr.artiste || mr.lien ? 'open' : ''}><summary>🎵 Musique jouée à la révélation (facultatif)</summary>
-      <div class="ed-grid">${champ('Artiste', `${p}.musiqueReveal.artiste`)}${champ('Titre', `${p}.musiqueReveal.titre`)}${champ('Lien Spotify (facultatif)', `${p}.musiqueReveal.lien`)}${champ('Départ (min:s)', `${p}.musiqueReveal.debut`)}</div>
+    const km = p + '#mr';
+    media += `<details class="ed-mr" ${mr.artiste || mr.lien || tm === 'emoji' ? 'open' : ''}><summary>🎵 Musique jouée à la révélation de la réponse${tm === 'emoji' ? '' : ' (facultatif)'}</summary>
+      ${tm === 'emoji' ? '<p class="muted small">Pendant la question, pas de musique (sinon la chanson donnerait la réponse) : elle démarre quand la réponse s\'affiche et continue jusqu\'à la question suivante.</p>' : ''}
+      <div class="ed-srch"><input data-srch="${km}" placeholder="🔎 Chercher le morceau sur Spotify…" value="${esc(SRCH[km] ? SRCH[km].q : '')}"><button data-e="srchmr" data-a="${p}">Chercher</button></div>
+      <div class="ed-res">${SRCH[km] && SRCH[km].res ? SRCH[km].res.map((t, j) => `<div class="ed-r"><span><b>${esc(t.artiste)}</b> – ${esc(t.titre)} <span class="muted small">${esc(t.album || '')}</span></span><button data-e="pickmr" data-a="${p}" data-b="${j}">Utiliser</button></div>`).join('') || '<div class="muted">Aucun résultat</div>' : ''}</div>
+      <div class="ed-grid">${champ('Artiste', `${p}.musiqueReveal.artiste`)}${champ('Titre', `${p}.musiqueReveal.titre`)}${champ('Lien ou ID Spotify', `${p}.musiqueReveal.lien`)}${champ('Départ (min:s)', `${p}.musiqueReveal.debut`)}</div>
       <button class="ed-play" data-e="ecoutemr" data-a="${p}">▶ Écouter</button> <button data-e="stop">⏹</button></details>`;
   }
   let rep = '';
@@ -447,6 +451,11 @@ async function clicEd(e) {
     case 'tcm': case 'tcp': { const mu = lire(a).musique; mu.debut = fmtTemps(parseTime(mu.debut) + (act === 'tcp' ? 5000 : -5000)); majChamp(a + '.musique.debut', mu.debut); sauverEd(); return ecouter(a); }
     case 'marque': { if (!MUSIC.cur) { toast('Lance d\'abord l\'écoute ▶'); return; } const mu = lire(a).musique; mu.debut = fmtTemps(MUSIC.position()); majChamp(a + '.musique.debut', mu.debut); sauverEd(); toast('Départ réglé à ' + mu.debut); return; }
     case 'srch': return chercher(a);
+    case 'srchmr': return chercherMr(a);
+    case 'pickmr': { const km = a + '#mr', t = SRCH[km].res[+b.dataset.b], it = lire(a); it.musiqueReveal = Object.assign(it.musiqueReveal || {}, { artiste: t.artiste, titre: t.titre, lien: t.lien }); SRCH[km].res = null; break; }
+    case 'emo': { const it = lire(a); it.emoji = (it.emoji || '') + b.dataset.b; break; }
+    case 'emodel': { const it = lire(a); it.emoji = Array.from(new Intl.Segmenter('fr', { granularity: 'grapheme' }).segment(it.emoji || '')).map(x => x.segment).slice(0, -1).join(''); break; }
+    case 'emocat': EMO_CAT = +b.dataset.b; rendreEd(); return;
     case 'pick': { const t = SRCH[a].res[+b.dataset.b], mu = lire(a).musique; Object.assign(mu, { artiste: t.artiste, titre: t.titre, lien: t.lien }); const it = lire(a); if (it.mode !== 'choix' && it.mode !== 'estimation') it.reponse = `${t.artiste} – ${t.titre}`; SRCH[a].res = null; break; }
     case 'zoompt': { const img = b.querySelector('img'); if (!img) return; const r = img.getBoundingClientRect(); const it = lire(a); it.zoomX = Math.round((e.clientX - r.left) / r.width * 100) + '%'; it.zoomY = Math.round((e.clientY - r.top) / r.height * 100) + '%'; break; }
     case 'rec': return enregistrer(a);
@@ -487,6 +496,34 @@ function ecouter(p) {
   MUSIC.start(Object.assign({}, mu, { duree: Math.max(10, mu.duree || ED.cfg.dureeExtrait || 20) }));
 }
 function infosPiste(t) { return { artiste: t.artists.map(a => a.name)[0], titre: propre(t.name), album: t.album && t.album.name, lien: 'https://open.spotify.com/track/' + t.id, duree: t.duration_ms }; }
+async function chercherMr(p) {
+  const km = p + '#mr', mr = lire(p).musiqueReveal || {};
+  const q = (SRCH[km] && SRCH[km].q || '').trim() || [mr.artiste, mr.titre].join(' ').trim();
+  if (!q) { toast('Tape un artiste ou un titre'); return; }
+  if (!SP.connecte()) { toast('Connecte d\'abord Spotify (bouton en bas de l\'accueil)'); return; }
+  try { const j = await SP.api('GET', '/search?type=track&limit=10&q=' + encodeURIComponent(q)); SRCH[km] = { q, res: ((j && j.tracks && j.tracks.items) || []).map(infosPiste) }; }
+  catch (e) { toast('⚠️ ' + e.message); return; }
+  rendreEd();
+}
+/* ---------- banque d'émojis ---------- */
+let EMO_CAT = 0;
+const EMOJIS = [
+  ['😀 Visages', '😀 😂 🤣 😍 🥰 😘 😎 🤓 🤔 🤫 🤐 😴 🤯 🥳 😭 😡 🤬 😱 🥶 🥵 🤢 🤮 🤠 😈 👿 👻 💀 ☠️ 👽 🤖 💩 🤡 🙈 🙉 🙊'],
+  ['👋 Gestes & gens', '👋 👍 👎 👊 ✊ 👏 🙌 🙏 🤝 💪 🦵 🦶 👂 👃 👀 👅 👄 💋 🧠 ❤️ 💔 👶 👦 👧 👨 👩 👴 👵 👮 👷 💂 🕵️ 🧑‍🍳 🧑‍🎤 🧑‍🚀 🧑‍🚒 👸 🤴 🦸 🦹 🧙 🧛 🧟 🧜 🧚 💃 🕺 👯 🏃 🚶 🧍 🛀 👫 👪'],
+  ['🐶 Animaux & nature', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🕷️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦀 🐠 🐟 🐬 🐳 🦈 🐊 🐅 🦓 🦍 🐘 🦒 🐪 🐄 🐑 🐐 🦌 🐕 🐈 🐓 🦃 🦚 🦜 🌵 🎄 🌲 🌴 🌱 🍀 🍁 🍂 🌹 🌻 🌸 🌍 🌙 ⭐ 🌟 ☀️ ⛅ 🌧️ ⛈️ 🌈 ❄️ ☃️ 🔥 💧 🌊'],
+  ['🍔 Nourriture', '🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🌽 🥕 🧄 🧅 🥔 🍞 🥐 🥖 🧀 🥚 🍳 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🌮 🌯 🥗 🍝 🍜 🍲 🍣 🍱 🍤 🍙 🍚 🍦 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🍿 🥜 🍯 🥛 ☕ 🍵 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🍾 🧊'],
+  ['⚽ Activités', '⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🏸 🏒 🏑 🥍 🏏 ⛳ 🏹 🎣 🥊 🥋 ⛸️ 🎿 ⛷️ 🏂 🏋️ 🤸 🤺 🏇 🏊 🏄 🚴 🧗 🏆 🥇 🥈 🥉 🏅 🎖️ 🎫 🎪 🎭 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🎷 🎺 🎸 🎻 🎲 🎯 🎳 🎮 🎰 🧩'],
+  ['🚗 Voyages & lieux', '🚗 🚕 🚙 🚌 🏎️ 🚓 🚑 🚒 🚚 🚜 🛵 🏍️ 🚲 🛴 🚂 🚆 🚇 🚊 ✈️ 🛫 🚁 🚀 🛸 ⛵ 🚤 🛳️ ⚓ 🚦 🗺️ 🗽 🗼 🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ 🏠 🏡 🏢 🏥 🏦 🏨 🏫 ⛪ 🕌 🕍 🌆 🌃 🌉 🇨🇭 🇫🇷 🇮🇹 🇩🇪 🇪🇸 🇵🇹 🇬🇧 🇺🇸 🇧🇷 🇯🇵 🇨🇳 🇲🇽 🇨🇴 🇦🇷 🇯🇲 🇮🇳'],
+  ['💡 Objets', '⌚ 📱 💻 ⌨️ 🖥️ 🖨️ 🕹️ 💽 💾 📷 📹 🎥 📞 ☎️ 📺 📻 ⏰ ⌛ 💡 🔦 🕯️ 💸 💵 💰 💳 💎 ⚖️ 🔧 🔨 ⚒️ 🛠️ ⛏️ 🔩 ⚙️ 🧱 🔫 💣 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🔮 💈 💊 💉 🧬 🦠 🌡️ 🚽 🚿 🛁 🔑 🗝️ 🚪 🛋️ 🛏️ 🧸 🎁 🎈 🎉 🎊 ✉️ 📦 📜 📅 📌 📎 ✂️ 🔒 🔓 👑 💍 👓 🕶️ 👔 👕 👖 👗 👙 👠 👟 🥾 🎩 🧢 🎓 💄 👜 🎒'],
+  ['❤️ Symboles', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💕 💯 💢 💥 💫 💦 💨 🕳️ 💬 💭 💤 🎵 🎶 ➕ ➖ ✖️ ➗ ❓ ❗ ‼️ ⁉️ ✅ ❌ ⛔ 🚫 ⚠️ ♻️ 🔞 🆗 🆒 🆕 🆓 🔝 🔙 🔚 🔛 🔜 ⬆️ ⬇️ ⬅️ ➡️ 🔄 ⏩ ⏪ ▶️ ⏸️ ⏹️ 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 #️⃣ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ☮️ ☯️ ✝️ ☪️ ✡️ 🕉️']
+];
+function htmlPaletteEmoji(p) {
+  const c = EMOJIS[EMO_CAT] || EMOJIS[0];
+  return `<details class="ed-emo" open><summary>😀 Banque d'émojis (clique pour ajouter)</summary>
+    <div class="ed-emo-cats">${EMOJIS.map(([n], j) => `<button class="ed-mini ${j === EMO_CAT ? 'on' : ''}" data-e="emocat" data-a="${p}" data-b="${j}">${esc(n)}</button>`).join('')}<button class="ed-mini" data-e="emodel" data-a="${p}" title="Effacer le dernier émoji">⌫ Effacer</button></div>
+    <div class="ed-emo-grid">${c[1].split(' ').map(x => `<button data-e="emo" data-a="${p}" data-b="${x}">${x}</button>`).join('')}</div>
+    <p class="muted small">Astuce Windows : touche ⊞ Windows + point (.) pour ouvrir le clavier d'émojis complet, avec recherche.</p></details>`;
+}
 async function chercher(p) {
   const q = (SRCH[p] && SRCH[p].q || '').trim() || [lire(p).musique.artiste, lire(p).musique.titre].join(' ').trim();
   if (!q) { toast('Tape un artiste ou un titre'); return; }

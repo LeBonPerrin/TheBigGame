@@ -531,3 +531,9 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .x2.entr{background:#3ddc97;color:#111;transform:rotate(-2deg)}
 .ed-lien { display: flex; align-items: flex-end; gap: 6px; }
 .ed-lien .ed-f { flex: 1; }
+.ed-emo { margin: 6px 0; }
+.ed-emo-cats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.ed-emo-cats .on { background: #1f2a44; color: #fff; }
+.ed-emo-grid { display: flex; flex-wrap: wrap; gap: 2px; max-height: 170px; overflow-y: auto; border: 1px solid #ccc; border-radius: 8px; padding: 6px; background: #fff; }
+.ed-emo-grid button { font-size: 22px; line-height: 1; padding: 4px; background: none; border: 0; cursor: pointer; border-radius: 6px; }
+.ed-emo-grid button:hover { background: #e8ecf5; }
