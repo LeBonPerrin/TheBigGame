@@ -947,16 +947,15 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Orelsan",
-          "titre": "Basique",
-          "fichier": "audio/orelsan-basique.mp3",
+          "artiste": "Gazo",
+          "titre": "Gazo",
+          "fichier": "audio/gazo.mp3",
           "debut": "0:00",
           "duree": 36
         },
-        "reponse": "Orelsan – Basique",
+        "reponse": "Gazo",
         "accepte": [
-          "orelsan",
-          "basique"
+          "gazo"
         ]
       },
       {
