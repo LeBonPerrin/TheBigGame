@@ -246,7 +246,7 @@ function htmlPanneauEd() {
       </div>`;
     }).join('')}`;
   const i = s, m = ED.manches[i]; if (!m) return '';
-  return `<div class="ed-titre"><h1>${m.entrainement ? 'Manche 0 – Entraînement' : 'Manche ' + ED.manches.slice(0, i + 1).filter(x => !x.entrainement).length}</h1><button class="ed-danger" data-e="mdel" data-a="${i}">🗑 Supprimer la manche</button></div>
+  return `<div class="ed-titre"><h1>${m.entrainement ? 'Manche 0 – Entraînement' : 'Manche ' + ED.manches.slice(0, i + 1).filter(x => !x.entrainement).length}</h1>${i + 1 < ED.manches.length && !m.entrainement && !ED.manches[i + 1].entrainement ? `<button data-e="mfus" data-a="${i}" title="Ajoute les questions de la manche suivante à la fin de celle-ci">🔗 Fusionner avec la manche suivante</button>` : ''}<button class="ed-danger" data-e="mdel" data-a="${i}">🗑 Supprimer la manche</button></div>
     <div class="ed-grid">
       ${champ('Titre', `m.${i}.titre`)}
       ${champ('Sous-titre', `m.${i}.sousTitre`)}
@@ -437,6 +437,8 @@ async function clicEd(e) {
     case 'fermer': return fermerEditeur();
     case 'madd': M.push({ titre: 'Nouvelle manche', sousTitre: '', theme: 'fete', intro: '', items: [{ mode: 'choix', question: 'Nouvelle question', choix: ['Réponse A', 'Réponse B', 'Réponse C', 'Réponse D'], reponse: 0 }] }); ED.sel = M.length - 1; break;
     case 'mup': case 'mdown': { const i = +a, j = act === 'mup' ? i - 1 : i + 1; if (j < 0 || j >= M.length) return; [M[i], M[j]] = [M[j], M[i]]; if (ED.sel === i) ED.sel = j; else if (ED.sel === j) ED.sel = i; break; }
+    case 'mfus': { const i = +a, n = M[i + 1]; if (!n) return; if (!confirm(`Fusionner « ${M[i].titre} » (${M[i].items.length} questions) avec « ${n.titre} » (${n.items.length} questions) ?\nLes questions de la 2e manche sont ajoutées à la fin de la 1re, qui garde son titre et son thème.`)) return;
+      M[i].items = M[i].items.concat(n.items); if (n.pauseApres && !M[i].pauseApres) M[i].pauseApres = n.pauseApres; M.splice(i + 1, 1); ED.sel = i; toast('🔗 Manches fusionnées : ' + M[i].items.length + ' questions'); break; }
     case 'mdel': if (!confirm(`Supprimer la manche « ${M[+a].titre} » et ses questions ?`)) return; M.splice(+a, 1); ED.sel = M.length ? Math.min(+a, M.length - 1) : 'cfg'; break;
     case 'qadd': M[+a].items.push({ mode: 'choix', question: 'Nouvelle question', choix: ['Réponse A', 'Réponse B', 'Réponse C', 'Réponse D'], reponse: 0 }); break;
     case 'qup': case 'qdown': { const [i, k] = partsItem(a), L = M[i].items, j = act === 'qup' ? k - 1 : k + 1; if (j < 0 || j >= L.length) return; [L[k], L[j]] = [L[j], L[k]]; break; }

@@ -533,7 +533,7 @@ window.MANCHES = [
     ]
   },
   {
-    "titre": "Manche mixte – buzzer, films & tubes",
+    "titre": "Manche mixte – buzzer, réponse écrite, films & tubes",
     "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
     "theme": "battle",
     "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
@@ -790,15 +790,7 @@ window.MANCHES = [
         },
         "reponse": "13 Organisé – Bande organisée",
         "double": true
-      }
-    ]
-  },
-  {
-    "titre": "Blind test – Réponse écrite",
-    "sousTitre": "Tape l'artiste OU le titre",
-    "theme": "jungle",
-    "intro": "On entre dans la jungle ! Pas de propositions : vous tapez vous-mêmes l'artiste ou le titre.",
-    "items": [
+      },
       {
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
