@@ -447,8 +447,13 @@ function libelleSuivant() {
   }
 }
 
-function jouerAudio(f, fin = () => { }) {
-  try { const a = new Audio(mediaUrl(f)); VOIX.audio = a; a.onended = fin; a.onerror = fin; a.play().catch(fin); } catch (e) { fin(); }
+function jouerAudio(f, fin = () => { }, gain = 1) {
+  try {
+    const a = new Audio(mediaUrl(f)); VOIX.audio = a; a.onended = fin; a.onerror = fin;
+    // gain > 100 % : on passe par l'audio du navigateur pour amplifier
+    if (gain !== 1) { SFX.init(); const c = SFX.ctx; if (c) { const src = c.createMediaElementSource(a), g = c.createGain(); g.gain.value = gain; src.connect(g).connect(c.destination); } else a.volume = Math.min(1, gain); }
+    a.play().catch(fin);
+  } catch (e) { fin(); }
 }
 function etapeJingle(m) {
   return fin => {
@@ -716,7 +721,7 @@ function revelerBonus() {
   b.deltas = d; b.etat = 'fini';
   (S.bonusHist || (S.bonusHist = [])).push({ mi: S.mi + 1, res: b.res, name: moi.name });
   const sb = CFG.sonBonus;
-  if (sb) jouerAudio(sb); else SFX.coffre();
+  if (sb) jouerAudio(sb, undefined, Number(CFG.gainSonBonus) || 1); else SFX.coffre();
   confetti(2500);
   broadcast();
 }

@@ -179,6 +179,7 @@ function htmlPanneauEd() {
     </div>
     <button class="ed-play" data-e="ecoutemb">▶ Écouter la musique du tirage</button> <button data-e="stop">⏹</button>
     ${htmlVoixRec('cfg.sonBonus', 'Son quand le bonus apparaît (fichier audio, sinon fanfare intégrée)')}
+    ${ED.cfg.sonBonus ? `<div class="ed-gain"><label class="ed-f"><span>Volume du son importé : <b id="gainval">${Math.round((Number(ED.cfg.gainSonBonus) || 1) * 100)} %</b></span><input type="range" min="0.1" max="4" step="0.1" data-f="cfg.gainSonBonus" data-t="num" value="${Number(ED.cfg.gainSonBonus) || 1}"></label><button class="ed-play" data-e="testson">▶ Tester le son</button></div>` : ''}
     <h2>🏆 Barème des points</h2>
     <div class="ed-grid">
       ${champ('Choix multiple (max, selon la vitesse)', 'cfg.points.choix', 'num')}
@@ -324,6 +325,7 @@ function saisieEd(e) {
   if (t.dataset.g) { GEN[t.dataset.g] = t.value; return; }
   if (t.dataset.srch) { SRCH[t.dataset.srch] = Object.assign(SRCH[t.dataset.srch] || {}, { q: t.value }); return; }
   if (!t.dataset.f || t.type === 'checkbox' || t.tagName === 'SELECT') return;
+  if (t.dataset.f === 'cfg.gainSonBonus' && $('#gainval')) $('#gainval').textContent = Math.round(t.value * 100) + ' %';
   appliquerChamp(t, false);
 }
 function changeEd(e) {
@@ -413,6 +415,7 @@ async function clicEd(e) {
       toast(L[Math.floor(Math.random() * L.length)].replace(/\{(\w)\}/g, (_, k) => ex[k] ?? ''), 5000); return;
     }
     case 'piquedef': if (ED.cfg.piques) delete ED.cfg.piques[a]; break;
+    case 'testson': if (ED.cfg.sonBonus) { VOIX.stop(); jouerAudio(ED.cfg.sonBonus, undefined, Number(ED.cfg.gainSonBonus) || 1); } return;
     case 'ecoutemb': { const mb = ED.cfg.musiqueBonus || {}; if (!SP.connecte() && !mb.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mb, { duree: 12 })); return; }
     case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
     case 'testjingle': SFX.jingle(); return;
