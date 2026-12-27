@@ -947,15 +947,17 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Gazo",
-          "titre": "Gazo",
-          "fichier": "audio/gazo.mp3",
+          "artiste": "Maël Zaugg",
+          "titre": "Gazzeau",
+          "fichier": "audio/gazzeau.mp3",
           "debut": "0:00",
           "duree": 36
         },
-        "reponse": "Gazo",
+        "reponse": "Maël Zaugg – Gazzeau",
         "accepte": [
-          "gazo"
+          "zaugg",
+          "gazzeau",
+          "gazeau"
         ]
       },
       {
