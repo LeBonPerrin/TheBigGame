@@ -119,8 +119,9 @@ function htmlCote() {
     <button class="ed-nav ${s === 'voix' ? 'on' : ''}" data-e="sel" data-a="voix">🎙️ Voix de l'animateur</button>
     <button class="ed-nav ${s === 'piques' ? 'on' : ''}" data-e="sel" data-a="piques">💬 Piques entre les manches</button>
     <div class="ed-sec">Manches (ordre de jeu)</div>
+    <div class="ed-mi ${s === 'regles' ? 'on' : ''}"><button class="ed-nav" data-e="sel" data-a="regles"><b>0. Règles du jeu</b><small>${(ED.cfg.regles && ED.cfg.regles.actif === false) ? 'désactivée' : ((ED.cfg.regles && ED.cfg.regles.diapos) || REGLES_DEFAUT).length + ' écrans de présentation'}</small></button></div>
     ${ED.manches.map((m, i) => `<div class="ed-mi ${s === i ? 'on' : ''}">
-      <button class="ed-nav" data-e="sel" data-a="${i}"><b>${i + 1}. ${esc(m.titre || 'Sans titre')}</b><small>${m.items.length} question${m.items.length > 1 ? 's' : ''} · ${esc(THEMES_NOMS[m.theme] || 'Fête 🎉')}${m.multiplicateur > 1 ? ' · ×' + m.multiplicateur : ''}</small></button>
+      <button class="ed-nav" data-e="sel" data-a="${i}"><b>${m.entrainement ? '0' : ED.manches.slice(0, i + 1).filter(x => !x.entrainement).length}. ${esc(m.titre || 'Sans titre')}</b><small>${m.items.length} question${m.items.length > 1 ? 's' : ''} · ${esc(THEMES_NOMS[m.theme] || 'Fête 🎉')}${m.multiplicateur > 1 ? ' · ×' + m.multiplicateur : ''}</small></button>
       <span class="ed-ord"><button data-e="mup" data-a="${i}" title="Monter">↑</button><button data-e="mdown" data-a="${i}" title="Descendre">↓</button></span></div>`).join('')}
     <button class="ed-add" data-e="madd">＋ Ajouter une manche</button>
     <div class="ed-sec">Sauvegarde</div>
@@ -217,6 +218,20 @@ function htmlPanneauEd() {
       <button data-e="testvoix">🔊 Tester la voix de synthèse</button>
       <p class="muted">${voix.length} voix françaises sur ce PC. Astuce : Microsoft Edge propose des voix « Natural » plus naturelles.</p>`;
   }
+  if (s === 'regles') {
+    if (!ED.cfg.regles) ED.cfg.regles = { actif: true, diapos: copie(REGLES_DEFAUT) };
+    if (!Array.isArray(ED.cfg.regles.diapos)) ED.cfg.regles.diapos = copie(REGLES_DEFAUT);
+    const D = ED.cfg.regles.diapos;
+    return `<h1>📖 Manche 0 – Règles du jeu</h1>
+      <div class="ed-info">Des écrans de présentation affichés à la télé juste après « Lancer la partie », avant la manche 1. Tu passes de l'un à l'autre avec la télécommande. Dans les textes, <code>{choix}</code>, <code>{buzzer}</code>, <code>{penalite}</code>, <code>{merite}</code> et <code>{titre}</code> sont remplacés par tes réglages. Une ligne par point.</div>
+      <div class="ed-grid">${champ('Afficher la manche 0 (règles)', 'cfg.regles.actif', 'boolDef')}</div>
+      ${D.map((d, k) => `<div class="ed-q">
+        <div class="ed-qh"><b>Écran ${k + 1}</b><span class="ed-qa"><button data-e="rup" data-a="${k}">↑</button><button data-e="rdown" data-a="${k}">↓</button><button data-e="rdel" data-a="${k}">🗑</button></span></div>
+        <div class="ed-grid">${champ('Émoji', `cfg.regles.diapos.${k}.emoji`)}${champ('Titre', `cfg.regles.diapos.${k}.titre`)}</div>
+        ${champ('Texte (une ligne par point)', `cfg.regles.diapos.${k}.texte`, 'textarea', 'rows="5"')}
+      </div>`).join('')}
+      <button class="ed-add" data-e="radd">＋ Ajouter un écran</button> <button data-e="rdefaut">↺ Textes d'origine</button>`;
+  }
   if (s === 'piques') return `<h1>💬 Piques entre les manches</h1>
     <div class="ed-info">Après chaque manche, 3 trophées tirés au sort s'affichent sous le classement (4 au podium final). Pour chaque trophée, une phrase est choisie au hasard dans ta liste. <b>Une phrase par ligne.</b> Les mots entre accolades sont remplacés automatiquement.</div>
     ${TROPHEES_INFO.map(([k, em, titre, quand, vars]) => {
@@ -231,11 +246,12 @@ function htmlPanneauEd() {
       </div>`;
     }).join('')}`;
   const i = s, m = ED.manches[i]; if (!m) return '';
-  return `<div class="ed-titre"><h1>Manche ${i + 1}</h1><button class="ed-danger" data-e="mdel" data-a="${i}">🗑 Supprimer la manche</button></div>
+  return `<div class="ed-titre"><h1>${m.entrainement ? 'Manche 0 – Entraînement' : 'Manche ' + ED.manches.slice(0, i + 1).filter(x => !x.entrainement).length}</h1><button class="ed-danger" data-e="mdel" data-a="${i}">🗑 Supprimer la manche</button></div>
     <div class="ed-grid">
       ${champ('Titre', `m.${i}.titre`)}
       ${champ('Sous-titre', `m.${i}.sousTitre`)}
       <label class="ed-f"><span>Thème visuel</span><select data-f="m.${i}.theme" data-r="1">${Object.entries(THEMES_NOMS).map(([k, n]) => `<option value="${k}" ${(m.theme || 'fete') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${champ('Manche d\'entraînement (0 point, sans classement ni bonus)', `m.${i}.entrainement`, 'bool')}
       <label class="ed-f"><span>Pause après cette manche (minutes, vide = aucune)</span><input type="number" min="0" max="30" data-f="m.${i}.pauseApres" data-t="num" value="${esc(m.pauseApres || '')}" placeholder="aucune"></label>
       <label class="ed-f"><span>Points</span><select data-f="m.${i}.multiplicateur" data-t="num" data-r="1">${[1, 2, 3].map(x => `<option value="${x}" ${(m.multiplicateur || 1) === x ? 'selected' : ''}>${x === 1 ? 'Normaux' : '×' + x}</option>`).join('')}</select></label>
     </div>
@@ -392,7 +408,7 @@ async function clicEd(e) {
   SFX.init(); SP.activate();
   const M = ED.manches;
   switch (act) {
-    case 'sel': ED.sel = ['cfg', 'voix', 'piques'].includes(a) ? a : Number(a); MUSIC.stop(); $('#edmain') && ($('#edmain').scrollTop = 0); return rendreEd();
+    case 'sel': ED.sel = ['cfg', 'voix', 'piques', 'regles'].includes(a) ? a : Number(a); MUSIC.stop(); $('#edmain') && ($('#edmain').scrollTop = 0); return rendreEd();
     case 'fermer': return fermerEditeur();
     case 'madd': M.push({ titre: 'Nouvelle manche', sousTitre: '', theme: 'fete', intro: '', items: [{ mode: 'choix', question: 'Nouvelle question', choix: ['Réponse A', 'Réponse B', 'Réponse C', 'Réponse D'], reponse: 0 }] }); ED.sel = M.length - 1; break;
     case 'mup': case 'mdown': { const i = +a, j = act === 'mup' ? i - 1 : i + 1; if (j < 0 || j >= M.length) return; [M[i], M[j]] = [M[j], M[i]]; if (ED.sel === i) ED.sel = j; else if (ED.sel === j) ED.sel = i; break; }
@@ -425,6 +441,10 @@ async function clicEd(e) {
     case 'ecoutemr': { const mr = lire(a).musiqueReveal || {}; if (!mr.artiste && !mr.lien) { toast('Renseigne d\'abord un morceau'); return; } if (!SP.connecte()) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({ duree: 15 }, mr)); return; }
     case 'ecoutemb': { const mb = ED.cfg.musiqueBonus || {}; if (!SP.connecte() && !mb.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mb, { duree: 12 })); return; }
     case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
+    case 'radd': ED.cfg.regles.diapos.push({ emoji: '✨', titre: 'Nouvel écran', texte: '' }); break;
+    case 'rdel': if (!confirm('Supprimer cet écran ?')) return; ED.cfg.regles.diapos.splice(+a, 1); break;
+    case 'rup': case 'rdown': { const D = ED.cfg.regles.diapos, i = +a, j = act === 'rup' ? i - 1 : i + 1; if (j < 0 || j >= D.length) return; [D[i], D[j]] = [D[j], D[i]]; break; }
+    case 'rdefaut': if (!confirm('Revenir aux textes d\'origine des règles ?')) return; ED.cfg.regles.diapos = copie(REGLES_DEFAUT); break;
     case 'testjingle': SFX.jingle(); return;
     case 'testvoix': VOIX.pick(); VOIX.stop(); VOIX.speak(ED.cfg.accueil || 'Bonsoir et bienvenue dans le grand quiz !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut')); return;
     case 'gen': return generer(+a, b);

@@ -412,6 +412,11 @@ function av(p, cls = '') {
   return p.avatar ? `<img class="av ${cls}" src="${p.avatar}" alt="">` : `<span class="av av-i ${cls}" style="--c:${p.color}">${esc(((p.name || '?').match(/\p{L}|\p{N}/u) || [Array.from(p.name || '?')[0]])[0].toUpperCase())}</span>`;
 }
 const manche = () => MANCHES[S.mi] || null;
+const enEntrainement = () => !!(manche() && manche().entrainement);
+// numéro affiché : les manches d'entraînement ne comptent pas
+function numManche(mi = S.mi) { const m = MANCHES[mi]; if (!m) return ''; if (m.entrainement) return '0'; return String(MANCHES.slice(0, mi + 1).filter(x => !x.entrainement).length); }
+const nbManchesReelles = () => MANCHES.filter(x => !x.entrainement).length;
+const labelManche = (mi = S.mi) => MANCHES[mi] && MANCHES[mi].entrainement ? 'Entraînement' : 'Manche ' + numManche(mi);
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
 const joueurs = () => Object.values(S.players);
 const classement = () => joueurs().slice().sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
@@ -425,7 +430,7 @@ function texteReponse(it) {
   return it.reponse || '';
 }
 function texteMusique(it) { return it && it.musique ? `${it.musique.artiste} – ${it.musique.titre}` : ''; }
-function multiplicateur() { const m = manche(), it = item(); return ((m && m.multiplicateur) || 1) * (it && it.double ? 2 : 1); }
+function multiplicateur() { const m = manche(), it = item(); if (m && m.entrainement) return 0; return ((m && m.multiplicateur) || 1) * (it && it.double ? 2 : 1); }
 const badgeDouble = it => it && it.double ? `<div class="badge-double">⚡ QUESTION DOUBLÉE ×2</div>` : '';
 // Formule Kahoot : (1 − (temps ÷ chrono) ÷ 2) × points ; moins de 0,5 s = maximum. Réponse écrite : la vitesse compte moitié moins (il faut taper).
 function ptsVitesse(ms, mode) {
@@ -437,13 +442,14 @@ function ptsVitesse(ms, mode) {
 function libelleSuivant() {
   const m = manche();
   switch (S.phase) {
-    case 'lobby': return MANCHES.length ? '▶ Lancer la partie' : '';
+    case 'lobby': return MANCHES.length ? (reglesActives() ? '▶ Lancer la partie (règles)' : '▶ Lancer la partie') : '';
+    case 'regles': return S.ri + 1 < reglesDiapos().length ? `▶ Règle suivante (${S.ri + 2}/${reglesDiapos().length})` : (MANCHES[0] && MANCHES[0].entrainement ? '▶ Lancer l\'entraînement' : '▶ Lancer la manche 1');
     case 'reprise': return '▶ Reprendre';
     case 'intro': return '▶ Première question';
     case 'compte': return '';
     case 'question': return '⏹ Arrêter le chrono';
     case 'validation': return item() && item().mode === 'merite' ? '🏁 Révéler les gagnants' : '✅ Valider et révéler';
-    case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : '🏆 Classement de la manche';
+    case 'reveal': return S.ii + 1 < m.items.length ? '▶ Question suivante' : (m.entrainement ? '▶ Fin de l\'entraînement : manche 1' : '🏆 Classement de la manche');
     case 'bonus': return S.bonus && S.bonus.etat === 'attente' ? '🎰 Lancer à sa place' : S.bonus && S.bonus.etat === 'fini' ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '';
     case 'scores': if (S.mi + 1 < MANCHES.length && bonusPossible()) return '🎰 Bonus du dernier';
       return S.mi + 1 < MANCHES.length ? (m && m.pauseApres ? `☕ Lancer la pause (${m.pauseApres} min)` : '▶ Manche suivante') : '🏆 Podium final';
@@ -468,6 +474,27 @@ function etapeJingle(m) {
     else if (CFG.jingle !== false) { SFX.jingle(); setTimeout(fin, 2300); }
     else { SFX.gong(); setTimeout(fin, 600); }
   };
+}
+/* ---------- manche 0 : règles du jeu (diapos à la télé) ---------- */
+const REGLES_DEFAUT = [
+  { emoji: '🎉', titre: 'Bienvenue dans {titre} !', texte: 'Une soirée, plusieurs jeux, un seul champion.\nVotre téléphone, c\'est votre manette : gardez-le allumé !' },
+  { emoji: '🎮', titre: 'Les types de questions', texte: '🔵 Choix multiple : touchez la bonne réponse, le plus vite possible\n✍️ Réponse écrite : tapez l\'artiste, le titre ou la réponse\n🔴 Buzzer : le premier qui buzze répond à voix haute\n🔢 Estimation : le plus proche du bon chiffre gagne\n⭐ Question au mérite : la réponse la plus drôle ou la plus créative gagne des étoiles' },
+  { emoji: '🏆', titre: 'Les points', texte: '✅ Bonne réponse : jusqu\'à {choix} points, plus vous êtes rapides, plus vous en gagnez\n🔴 Buzzer : {buzzer} points, mais un mauvais buzz coûte {penalite} points\n🔢 Estimation : le plus proche rafle le maximum\n⚡ Questions doublées : points ×2, guettez le badge !' },
+  { emoji: '🎁', titre: 'Et quelques surprises…', texte: 'Entre les manches, il pourrait se passer des choses…\nRestez attentifs : rien n\'est jamais joué !' },
+  { emoji: '🚀', titre: 'Que le meilleur gagne !', texte: 'Première manche dans un instant…' }
+];
+const reglesDiapos = () => (CFG.regles && Array.isArray(CFG.regles.diapos) && CFG.regles.diapos.length ? CFG.regles.diapos : REGLES_DEFAUT);
+const reglesActives = () => !(CFG.regles && CFG.regles.actif === false) && reglesDiapos().length > 0;
+const remplirRegle = t => String(t || '').replace(/\{(\w+)\}/g, (m, k) => ({ titre: CFG.titre, choix: CFG.points.choix, ecrit: CFG.points.ecrit, buzzer: CFG.points.buzzer, penalite: CFG.penaliteBuzz, estimation: CFG.points.estimation, merite: CFG.points.merite }[k] ?? m));
+function htmlRegles() {
+  const L = reglesDiapos(), d = L[S.ri] || {};
+  return `<div class="regles">
+    <div class="rg-num">Manche 0 · Règles du jeu · ${S.ri + 1}/${L.length}</div>
+    <div class="rg-e">${esc(d.emoji || '')}</div>
+    <h1 class="rg-titre">${esc(remplirRegle(d.titre))}</h1>
+    <div class="rg-texte">${remplirRegle(d.texte).split('\n').filter(x => x.trim()).map((l, i) => `<div class="rg-l" style="--i:${i}">${esc(l)}</div>`).join('')}</div>
+    <div class="rg-points">${L.map((_, i) => `<span class="${i === S.ri ? 'on' : ''}"></span>`).join('')}</div>
+  </div>`;
 }
 function demarrerManche(mi, avecAccueil) {
   MUSIC.stop(); S.overlay = null;
@@ -550,23 +577,24 @@ function reveler(buzzWinner) {
     });
   } else if (it.mode === 'buzzer') {
     if (buzzWinner) { ok[buzzWinner] = true; gains[buzzWinner] = Math.round(CFG.points.buzzer * multiplicateur()); }
-    for (const pid of S.buzz.locked) { ok[pid] = false; if (CFG.penaliteBuzz) gains[pid] = -CFG.penaliteBuzz; }
+    for (const pid of S.buzz.locked) { ok[pid] = false; if (CFG.penaliteBuzz && !enEntrainement()) gains[pid] = -CFG.penaliteBuzz; }
   }
   if (S.champi) { if (gains[S.champi] > 0) gains[S.champi] *= 2; S.champiUtilise = S.champi; S.champi = null; }
   for (const p of joueurs()) {
     const g = gains[p.id] || 0;
     p.score += g; p.last = g;
-    if (ok[p.id]) p.streak = (p.streak || 0) + 1; else if (S.answers[p.id] || S.buzz.locked.includes(p.id) || it.mode !== 'buzzer') p.streak = 0;
+    if (enEntrainement()) { /* l'entraînement ne compte pas pour les séries */ }
+    else if (ok[p.id]) p.streak = (p.streak || 0) + 1; else if (S.answers[p.id] || S.buzz.locked.includes(p.id) || it.mode !== 'buzzer') p.streak = 0;
   }
-  // statistiques pour les « trophées » entre les manches
-  for (const [pid, a] of Object.entries(S.answers)) {
+  // statistiques pour les « trophées » entre les manches (pas pendant l'entraînement)
+  if (!enEntrainement()) for (const [pid, a] of Object.entries(S.answers)) {
     const st = statsDe(pid); st.n++; st.ms += a.ms;
     if (ok[pid]) { st.bonnes++; if (st.rapide == null || a.ms < st.rapide) st.rapide = a.ms; }
     if (it.mode === 'estimation') { const d = Math.abs(Number(a.v) - Number(it.reponse)); const ecart = d / Math.max(1, Math.abs(Number(it.reponse))); if (!st.pire || ecart > st.pire.ecart) st.pire = { ecart, v: a.v, rep: texteReponse(it) }; }
   }
-  if (it.mode !== 'buzzer') for (const p of connectes()) if (!S.answers[p.id]) statsDe(p.id).rate++;
-  if (buzzWinner) { const st = statsDe(buzzWinner); st.bonnes++; st.buzzBons++; if (S.buzzMs && (st.rapide == null || S.buzzMs < st.rapide)) st.rapide = S.buzzMs; }
-  for (const p of joueurs()) { const st = statsDe(p.id); st.serieMax = Math.max(st.serieMax, p.streak || 0); }
+  if (it.mode !== 'buzzer' && !enEntrainement()) for (const p of connectes()) if (!S.answers[p.id]) statsDe(p.id).rate++;
+  if (buzzWinner && !enEntrainement()) { const st = statsDe(buzzWinner); st.bonnes++; st.buzzBons++; if (S.buzzMs && (st.rapide == null || S.buzzMs < st.rapide)) st.rapide = S.buzzMs; }
+  if (!enEntrainement()) for (const p of joueurs()) { const st = statsDe(p.id); st.serieMax = Math.max(st.serieMax, p.streak || 0); }
   const dist = it.mode === 'choix' ? it.choix.map((_, i) => Object.values(S.answers).filter(a => a.v === i).length) : null;
   const estim = it.mode === 'estimation' ? Object.entries(S.answers).map(([pid, a]) => ({ name: (S.players[pid] || {}).name, v: a.v, d: Math.abs(Number(a.v) - Number(it.reponse)) })).sort((a, b) => a.d - b.d) : null;
   S.reveal = { gains, ok, dist, estim, gagnant: buzzWinner || null };
@@ -790,12 +818,13 @@ function commande(cmd, arg) {
   const m = manche(), it = item();
   switch (cmd) {
     case 'next':
-      if (S.phase === 'lobby') { demarrerManche(0, true); return; }
+      if (S.phase === 'lobby') { if (reglesActives()) { S.phase = 'regles'; S.ri = 0; setTheme('fete'); SFX.jingle(); broadcast(); return; } demarrerManche(0, true); return; }
+      if (S.phase === 'regles') { if (S.ri + 1 < reglesDiapos().length) { S.ri++; SFX.tone(660, .12, 'triangle', .1); broadcast(); return; } demarrerManche(0, true); return; }
       if (S.phase === 'reprise') { if (S.mi < 0) demarrerManche(0); else if (S.ii + 1 < m.items.length) demarrerItem(S.ii + 1); else afficherScores(); return; }
       if (S.phase === 'intro') return demarrerItem(0);
       if (S.phase === 'question') return finQuestion();
       if (S.phase === 'validation') return reveler();
-      if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
+      if (S.phase === 'reveal') return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : (m.entrainement && S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : afficherScores());
       if (S.phase === 'scores' && bonusPossible()) return lancerPhaseBonus();
       if (S.phase === 'bonus') { if (S.bonus.etat === 'attente') return tirerBonus(); if (S.bonus.etat !== 'fini') return; }
       if ((S.phase === 'scores' || S.phase === 'bonus') && S.mi + 1 < MANCHES.length && m.pauseApres) { S.phase = 'pause'; S.pauseFin = Date.now() + m.pauseApres * 60000; S.pauseSonnee = false; SFX.tada(); broadcast(); return; }
@@ -806,9 +835,10 @@ function commande(cmd, arg) {
     case 'relancer': if (S.ii >= 0 && ['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) demarrerItem(S.ii); return;
     case 'passer':
       if (S.phase === 'intro') return demarrerItem(0);
-      if (['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : afficherScores();
+      if (['compte', 'question', 'buzz', 'validation', 'reveal'].includes(S.phase)) return S.ii + 1 < m.items.length ? demarrerItem(S.ii + 1) : (m.entrainement && S.mi + 1 < MANCHES.length ? demarrerManche(S.mi + 1) : afficherScores());
       return;
     case 'precedente':
+      if (S.phase === 'regles') { if (S.ri > 0) { S.ri--; broadcast(); } return; }
       if (['scores', 'reveal', 'question', 'compte', 'buzz', 'validation'].includes(S.phase)) {
         if (S.phase === 'scores') return demarrerItem(m.items.length - 1);
         if (S.ii > 0) return demarrerItem(S.ii - 1);
@@ -818,7 +848,7 @@ function commande(cmd, arg) {
     case 'juste': if (S.phase === 'buzz' && S.buzz.who) reveler(S.buzz.who); return;
     case 'faux':
       if (S.phase !== 'buzz') return;
-      statsDe(S.buzz.who).buzzFaux++;
+      if (!enEntrainement()) statsDe(S.buzz.who).buzzFaux++;
       S.buzz.locked.push(S.buzz.who); S.buzz.who = null;
       SFX.bad();
       if (connectes().every(p => S.buzz.locked.includes(p.id))) return reveler();
@@ -829,7 +859,7 @@ function commande(cmd, arg) {
     case 'etoile': {
       const p = S.players[arg]; if (!p) return;
       if (S.phase === 'validation' && it && it.mode === 'merite' && S.answers[arg]) { S.answers[arg].etoiles = (S.answers[arg].etoiles || 0) + 1; SFX.tone(1568, .2, 'triangle', .12); broadcast(); return; }
-      const pts = CFG.points.merite; p.score += pts;
+      const pts = enEntrainement() ? 0 : CFG.points.merite; p.score += pts;
       if (S.ii >= 0) { const cle = S.mi + '.' + S.ii; (S.hist || (S.hist = {}))[cle] = S.hist[cle] || {}; S.hist[cle][arg] = (S.hist[cle][arg] || 0) + pts; }
       S.flash = { id: rid(4), pid: arg, name: p.name, pts };
       const fid = S.flash.id; setTimeout(() => { if (S.flash && S.flash.id === fid) { S.flash = null; broadcast(); } }, 3800);
@@ -961,12 +991,13 @@ function vueJoueur(pid) {
   const m = manche(), it = item(), p = S.players[pid];
   const v = {
     t: 'state', phase: S.phase, titre: CFG.titre, theme: S.phase === 'fin' || !m ? 'fete' : m.theme,
-    manche: m && { n: S.mi + 1, titre: m.titre, sousTitre: m.sousTitre || '', x: m.multiplicateur || 1 },
+    manche: m && { n: numManche(), titre: m.titre, sousTitre: m.sousTitre || '', x: m.multiplicateur || 1, entr: !!m.entrainement },
     item: it && { k: S.mi + '.' + S.ii + '.' + S.run, mode: it.mode, question: it.question, choix: it.mode === 'choix' ? it.choix : null, unite: it.unite || '', musique: !!it.musique, double: !!it.double },
     remaining: S.phase === 'question' && S.deadline ? S.deadline - Date.now() : null, total: S.T * 1000,
     me: p ? { name: p.name, score: p.score, rank: rangDe(pid), answered: !!S.answers[pid], locked: S.buzz.locked.includes(pid), color: p.color, streak: p.streak || 0 } : null,
     nb: joueurs().length
   };
+  if (S.phase === 'regles') v.regle = remplirRegle((reglesDiapos()[S.ri] || {}).titre);
   if (S.phase === 'bonus' && S.bonus) { const res = BONUS.find(x => x.id === S.bonus.res); v.bonus = { me: S.bonus.pid === pid, name: (S.players[S.bonus.pid] || {}).name, etat: S.bonus.etat, res: S.bonus.etat === 'fini' && res ? { e: res.e, nom: res.nom, desc: res.desc } : null, delta: (S.bonus.deltas.find(x => x.name === (p || {}).name) || {}).v || 0 }; }
   if (S.phase === 'question' && S.encre && S.encre.mi === S.mi && S.encre.pid !== pid) v.encre = true;
   if (S.flash) v.etoile = { id: S.flash.id, me: S.flash.pid === pid, name: S.flash.name, pts: S.flash.pts };
@@ -979,7 +1010,7 @@ function vueAdmin() {
   const m = manche(), it = item();
   return {
     t: 'admin', phase: S.phase, next: libelleSuivant(), titre: CFG.titre,
-    manche: m && { n: S.mi + 1, titre: m.titre, total: m.items.length },
+    manche: m && { n: numManche(), titre: m.titre, total: m.items.length },
     manches: MANCHES.map(x => x.titre), ii: S.ii,
     item: it && { mode: it.mode, question: it.question, reponse: texteReponse(it), musique: texteMusique(it) },
     answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, etoiles: a.etoiles || 0, s: (a.ms / 1000).toFixed(1) })),
@@ -1058,7 +1089,7 @@ function boucleHote() {
 /* ---------- rendu écran principal ---------- */
 function cleHote() {
   const lob = (S.test ? 'T' : '') + (S.phase === 'lobby' || S.phase === 'reprise' ? joueurs().map(p => p.name + p.on).join(',') + peerReady + SP.status + SP.connecte() : '');
-  return [S.phase, S.mi, S.ii, S.run, S.bonus ? S.bonus.etat : '', S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
+  return [S.phase, S.ri, S.mi, S.ii, S.run, S.bonus ? S.bonus.etat : '', S.flash ? S.flash.id : '', S.phase === 'validation' ? JSON.stringify(Object.values(S.answers).map(a => a.etoiles || 0)) : '', S.buzz.who, S.buzz.locked.length, lob, S.overlay].join('|');
 }
 function renderHote() {
   if (document.title !== CFG.titre) document.title = CFG.titre;
@@ -1111,14 +1142,15 @@ function htmlHote() {
       </div>`;
     case 'intro': return `
       <div class="intro">
-        <div class="intro-num">Manche ${S.mi + 1}<span>/${MANCHES.length}</span></div>
+        <div class="intro-num">${m.entrainement ? 'Manche 0 · Entraînement' : `Manche ${numManche()}<span>/${nbManchesReelles()}</span>`}</div>
+        ${m.entrainement ? '<div class="x2 entr">Pour tester : 0 point !</div>' : ''}
         <h1 class="intro-titre">${esc(m.titre)}</h1>
         <p class="intro-sub">${esc(m.sousTitre || '')}</p>
         ${m.multiplicateur > 1 ? `<div class="x2">Points ×${m.multiplicateur}</div>` : ''}
       </div>`;
     case 'compte': return `
       <div class="compte">
-        <div class="q-meta">Manche ${S.mi + 1} · Question ${S.ii + 1}/${m.items.length}</div>
+        <div class="q-meta">${labelManche()} · Question ${S.ii + 1}/${m.items.length}</div>
         ${badgeDouble(it)}
         <h1 class="compte-q">${esc(it.question)}</h1>
         ${it.emoji ? `<div class="compte-hint">Regardez bien l'écran…</div>` : it.musique ? `<div class="compte-hint">🎧 Ouvrez grand les oreilles…</div>` : ''}
@@ -1128,7 +1160,7 @@ function htmlHote() {
       ${it.musique ? `<div class="interro">${'<span>?</span>'.repeat(12)}</div>` : ''}
       <div class="q mode-${it.mode}">
         <div class="q-top">
-          <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}${it.double ? ' · <span class="mini-double">×2</span>' : ''}${S.champi && S.players[S.champi] ? ` · 🍄 ${esc(S.players[S.champi].name)} ×2` : ''}${S.encre && S.encre.mi === S.mi && S.players[S.encre.pid] ? ` · 🐙 encre de ${esc(S.players[S.encre.pid].name)}` : ''}</div>
+          <div class="q-meta">${labelManche()} · ${S.ii + 1}/${m.items.length}${it.double ? ' · <span class="mini-double">×2</span>' : ''}${S.champi && S.players[S.champi] ? ` · 🍄 ${esc(S.players[S.champi].name)} ×2` : ''}${S.encre && S.encre.mi === S.mi && S.players[S.encre.pid] ? ` · 🐙 encre de ${esc(S.players[S.encre.pid].name)}` : ''}</div>
           <div class="timer"><div class="timer-bar" id="tbar"></div><span id="ttxt">${S.T}</span></div>
           <div id="answered" class="pill">${it.mode === 'buzzer' ? '' : '0 réponse'}</div>
         </div>
@@ -1157,8 +1189,9 @@ function htmlHote() {
       return `
       <div class="center"><div class="spinner big"></div><h2>L'animateur vérifie les réponses…</h2></div>`;
     case 'reveal': return htmlReveal(m, it);
-    case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${S.mi + 1}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
+    case 'scores': return `<div class="scores"><h1 class="scores-titre">Classement après la manche ${numManche()}</h1>${htmlBoard(true)}${htmlTrophees()}</div>`;
     case 'bonus': return htmlBonus();
+    case 'regles': return htmlRegles();
     case 'pause': { const suiv = MANCHES[S.mi + 1]; return `
       <div class="pause">
         <div class="pause-e">☕</div>
@@ -1229,7 +1262,7 @@ function htmlReveal(m, it) {
       ${it.mode === 'buzzer' ? (R.gagnant ? `<div class="sub">Bien joué ${esc((S.players[R.gagnant] || {}).name)} !</div>` : '<div class="sub">Personne n\'a trouvé…</div>') : ''}`;
   return `
     <div class="reveal">
-      <div class="q-meta">Manche ${S.mi + 1} · ${S.ii + 1}/${m.items.length}</div>
+      <div class="q-meta">${labelManche()} · ${S.ii + 1}/${m.items.length}</div>
       <h2 class="q-text small">${esc(it.question)}</h2>
       ${it.musique ? `<div class="track">🎵 <b>${esc(it.musique.artiste)}</b> — ${esc(it.musique.titre)}</div>` : it.musiqueReveal && it.musiqueReveal.artiste ? `<div class="track">🎵 <b>${esc(it.musiqueReveal.artiste)}</b> — ${esc(it.musiqueReveal.titre)}</div>` : ''}
       ${it.image ? `<div class="reveal-img"><img src="${esc(mediaUrl(it.image))}" alt=""></div>` : ''}
@@ -1276,11 +1309,12 @@ function apresRenduHote() {
 /* ---------- panneau de contrôle (sur le PC) & télécommande ---------- */
 function htmlAdmin(v) {
   const it = v.item;
-  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', pause: 'Pause ☕', bonus: 'Bonus du dernier 🎰', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
+  const phaseNom = { lobby: 'Salle d\'attente', reprise: 'Pause', intro: 'Intro de manche', compte: 'Compte à rebours', regles: 'Manche 0 – Règles 📖', pause: 'Pause ☕', bonus: 'Bonus du dernier 🎰', question: 'Question en cours', buzz: 'BUZZ !', validation: 'Validation des réponses', reveal: 'Réponse', scores: 'Classement', fin: 'Fin de partie' }[v.phase] || v.phase;
   let h = `<div class="adm-head"><div><b>${esc(phaseNom)}</b>${v.manche ? ` · Manche ${v.manche.n} — ${v.ii >= 0 ? 'Q' + (v.ii + 1) + '/' + v.manche.total : 'intro'}` : ''}</div><div class="muted small">🎵 ${esc(v.spotify)} · 👥 ${v.nbOn}</div></div>`;
   if (v.phase === 'buzz') h += `<div class="adm-buzz"><div class="adm-buzzname">🔴 ${esc(v.buzz.name)}</div>
       <div class="adm-row"><button class="b-ok" data-cmd="juste">✅ Juste</button><button class="b-ko" data-cmd="faux">❌ Faux</button></div></div>`;
   if (v.next) h += `<button class="b-next" data-cmd="next">${esc(v.next)}</button>`;
+  if (v.phase === 'regles') h += `<div class="adm-row adm-nav"><button data-cmd="precedente">⏮ Règle précédente</button></div>`;
   if (['intro', 'compte', 'question', 'buzz', 'validation', 'reveal', 'scores'].includes(v.phase)) {
     const dejaCompte = v.phase === 'reveal' || v.phase === 'scores';
     h += `<div class="adm-row adm-nav">
@@ -1543,7 +1577,7 @@ function initJoueur() {
 }
 function cleJoueur(V) {
   if (!rejoint || !V || !V.me) return 'join' + rejoint;
-  return [V.phase, V.bonus ? V.bonus.etat : '', V.item && V.item.k, C.answered, V.me.locked, V.buzz && V.buzz.name, V.phase === 'lobby' ? V.nb : '', V.phase === 'scores' || V.phase === 'reveal' ? V.me.score : ''].join('|');
+  return [V.phase, V.regle || '', V.bonus ? V.bonus.etat : '', V.item && V.item.k, C.answered, V.me.locked, V.buzz && V.buzz.name, V.phase === 'lobby' ? V.nb : '', V.phase === 'scores' || V.phase === 'reveal' ? V.me.score : ''].join('|');
 }
 function renderJoueur(force) {
   const V = C.V;
@@ -1609,7 +1643,7 @@ function htmlJoueur(V) {
   switch (V.phase) {
     case 'lobby': case 'reprise': return `${top}<div class="ph-center">${blocPhoto(true)}<h2>Tu es dans la partie !</h2><p class="muted">${V.nb} joueur${V.nb > 1 ? 's' : ''} connecté${V.nb > 1 ? 's' : ''}</p><p>Regarde la télé, ça va commencer…</p></div>`;
     case 'compte': return `${top}<div class="ph-center">${it.double ? '<div class="badge-double">⚡ ×2</div>' : ''}<div class="ph-num">Prépare-toi !</div><h2>${esc(it.question)}</h2><div class="ph-bigrank">⏳</div></div>`;
-    case 'intro': return `${top}<div class="ph-center"><div class="ph-num">Manche ${V.manche.n}</div><h2>${esc(V.manche.titre)}</h2><p>${esc(V.manche.sousTitre)}</p>${V.manche.x > 1 ? `<div class="x2">Points ×${V.manche.x}</div>` : ''}</div>`;
+    case 'intro': return `${top}<div class="ph-center"><div class="ph-num">${V.manche.entr ? 'Entraînement (0 point)' : 'Manche ' + V.manche.n}</div><h2>${esc(V.manche.titre)}</h2><p>${esc(V.manche.sousTitre)}</p>${V.manche.x > 1 ? `<div class="x2">Points ×${V.manche.x}</div>` : ''}</div>`;
     case 'question':
       if (it.mode === 'buzzer') {
         if (me.locked) return `${top}<div class="ph-center"><div class="ph-big">🚫</div><h2>Éliminé pour ce morceau</h2><p class="muted">Attends le suivant !</p></div>`;
@@ -1639,6 +1673,7 @@ function htmlJoueur(V) {
         ${bon && me.streak >= 2 ? `<p>Série de ${me.streak} bonnes réponses !</p>` : ''}
         <p class="ph-rank">${me.rank}<sup>${me.rank === 1 ? 'er' : 'e'}</sup> · ${me.score} pts</p></div>`;
     }
+    case 'regles': return `${top}<div class="ph-center"><div class="ph-big">📖</div><div class="ph-num">Règles du jeu</div><h2>${esc(V.regle || '')}</h2><p class="muted">Regarde la télé !</p></div>`;
     case 'bonus': {
       const b = V.bonus || {};
       if (b.etat === 'fini' && b.res) return `${top}<div class="ph-center"><div class="ph-big pop">${b.res.e}</div><h1>${esc(b.res.nom)} !</h1><p>${b.me ? esc(b.res.desc) : esc(b.name) + ' a obtenu : ' + esc(b.res.desc)}</p>${b.delta ? `<div class="ph-gain">${b.delta > 0 ? '+' : ''}${b.delta}</div>` : ''}</div>`;

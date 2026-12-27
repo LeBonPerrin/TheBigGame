@@ -31,6 +31,7 @@
 //   intro : texte lu par la voix de l'animateur au début de la manche
 //   introAudio : "audio/intro-manche1.mp3"   → ta propre voix enregistrée (remplace la voix de synthèse)
 //   multiplicateur : 2                       → points doublés (toute la manche)
+//   entrainement : true                      → manche 0 d'entraînement : 0 point, ni classement ni bonus
 //   pauseApres : 5                           → pause de 5 minutes après cette manche
 // =====================================================================
 
@@ -66,6 +67,62 @@ window.CONFIG = {
 };
 
 window.MANCHES = [
+  {
+    "titre": "Entraînement",
+    "sousTitre": "Une question de chaque type pour tester… ça ne compte pas !",
+    "theme": "fete",
+    "entrainement": true,
+    "intro": "Petit entraînement pour découvrir les différents types de questions. Ça ne compte pas, profitez-en pour tester !",
+    "items": [
+      {
+        "mode": "choix",
+        "question": "🔵 Choix multiple : quel est ce titre ?",
+        "musique": {
+          "artiste": "Village People",
+          "titre": "Y.M.C.A.",
+          "debut": "0:00"
+        },
+        "choix": [
+          "In the Navy",
+          "Y.M.C.A.",
+          "Macho Man",
+          "Go West"
+        ],
+        "reponse": 1
+      },
+      {
+        "mode": "ecrit",
+        "question": "✍️ Réponse écrite : quelle est la capitale de la Suisse ?",
+        "reponse": "Berne",
+        "accepte": [
+          "berne",
+          "bern"
+        ]
+      },
+      {
+        "mode": "buzzer",
+        "question": "🔴 Buzzer : premier qui reconnaît la chanson !",
+        "musique": {
+          "artiste": "Stevie Wonder",
+          "titre": "Happy Birthday",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "Stevie Wonder – Happy Birthday"
+      },
+      {
+        "mode": "estimation",
+        "question": "🔢 Estimation : combien de cantons compte la Suisse ?",
+        "unite": "",
+        "reponse": 26,
+        "temps": 20
+      },
+      {
+        "mode": "merite",
+        "question": "⭐ Question au mérite : ton meilleur souhait d'anniversaire pour Maël, en une phrase !"
+      }
+    ]
+  },
   {
     "titre": "Blind test – Des années 60 à 2010",
     "sousTitre": "Choisis la bonne réponse, le plus vite possible !",
