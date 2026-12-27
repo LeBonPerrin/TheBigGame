@@ -368,7 +368,8 @@ const MUSIC = {
     try {
       if (m.fichier) {
         if (!this.audio) this.audio = new Audio();
-        if (!this.audio.src.endsWith(m.fichier)) this.audio.src = m.fichier;
+        const src = mediaUrl(m.fichier);
+        if (this.audioSrc !== src) { this.audio.src = src; this.audioSrc = src; }
         this.audio.currentTime = (this.offset + this.played) / 1000;
         await this.audio.play();
       } else await SP.play(m, this.offset + this.played);

@@ -947,6 +947,22 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
+          "artiste": "Orelsan",
+          "titre": "Basique",
+          "fichier": "audio/orelsan-basique.mp3",
+          "debut": "0:00",
+          "duree": 36
+        },
+        "reponse": "Orelsan – Basique",
+        "accepte": [
+          "orelsan",
+          "basique"
+        ]
+      },
+      {
+        "mode": "ecrit",
+        "question": "Artiste ou titre ?",
+        "musique": {
           "artiste": "Magic System",
           "titre": "Premier gaou",
           "debut": "0:00"

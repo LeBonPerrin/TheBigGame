@@ -293,6 +293,7 @@ function htmlQuestion(i, k, it) {
       <div class="ed-grid">${champ('Artiste', `${p}.musique.artiste`)}${champ('Titre', `${p}.musique.titre`)}</div>
       <div class="ed-srch"><input data-srch="${p}" placeholder="🔎 Chercher un morceau sur Spotify…" value="${esc(SRCH[p] ? SRCH[p].q : '')}"><button data-e="srch" data-a="${p}">Chercher</button></div>
       <div class="ed-res">${SRCH[p] && SRCH[p].res ? SRCH[p].res.map((t, j) => `<div class="ed-r"><span><b>${esc(t.artiste)}</b> – ${esc(t.titre)} <span class="muted small">${esc(t.album || '')}</span></span><button data-e="pick" data-a="${p}" data-b="${j}">Utiliser</button></div>`).join('') || '<div class="muted">Aucun résultat</div>' : ''}</div>
+      <div class="ed-lien ed-fich">${champ('Ou fichier audio à la place de Spotify (chemin, ex. audio/orelsan-basique.mp3)', `${p}.musique.fichier`, 'text', 'placeholder="vide = Spotify"')}<label class="ed-btn">📁 Importer un fichier<input type="file" accept="audio/*" data-file="musfile" data-a="${p}" hidden></label>${mu.fichier ? `<button class="ed-mini" data-e="unfich" data-a="${p}" title="Retirer le fichier">✕</button>` : ''}</div>
       <div class="ed-lien">${champ('Lien ou ID Spotify (colle le lien « Partager › Copier le lien » ou le track ID)', `${p}.musique.lien`, 'text', 'placeholder="https://open.spotify.com/track/… ou 4EchqUKQ3qAQuRNKmeIpnf"')}${mu.lien ? `<button class="ed-mini" data-e="unlien" data-a="${p}" title="Retirer le lien">✕</button>` : ''}</div>
       <div class="ed-tc">
         <label class="ed-f"><span>Départ de l'extrait (min:s)</span><input data-f="${p}.musique.debut" value="${esc(mu.debut || '0:00')}" class="tc"></label>
@@ -407,6 +408,7 @@ async function fichierChoisi(t) {
     if (t.dataset.file === 'audio') { await stockerMedia(t.dataset.a, f, 'voix'); toast('Voix importée ✅'); }
     else if (t.dataset.file === 'image') { const b = await reduireImage(f); await stockerMedia(t.dataset.a + '.image', b, 'img'); }
     else if (t.dataset.file === 'import') await importer(f);
+    else if (t.dataset.file === 'musfile') { await stockerMedia(t.dataset.a + '.musique.fichier', f, 'mus'); const mu = lire(t.dataset.a + '.musique'); if (!mu.titre) mu.titre = f.name.replace(/\.[^.]+$/, ''); sauverEd(); toast('🎵 Fichier audio importé ✅'); }
   } catch (e) { toast('⚠️ ' + e.message, 5000); }
   rendreEd();
 }
@@ -445,6 +447,7 @@ async function clicEd(e) {
     case 'bonne': lire(a).reponse = +b.dataset.b; sauverEd(); return;
     case 'chadd': lire(a).choix.push('Nouvelle réponse'); break;
     case 'chdel': { const it = lire(a), j = +b.dataset.b; it.choix.splice(j, 1); if (it.reponse === j) it.reponse = 0; else if (it.reponse > j) it.reponse--; break; }
+    case 'unfich': delete lire(a).musique.fichier; break;
     case 'unlien': delete lire(a).musique.lien; break;
     case 'ecoute': return ecouter(a);
     case 'stop': return MUSIC.stop();
