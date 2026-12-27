@@ -45,6 +45,7 @@ window.CONFIG = {
   // Bonus du dernier : musique pendant le tirage (Les Dents de la mer)
   bonus: true,
 musiqueBonus: { artiste: "Keith & Matthew Strachan", titre: "Let's Play for One Million! (Qui veut gagner des millions)", lien: "https://open.spotify.com/track/7s2grKu5O94hPZIxxa0HMB", debut: "0:00" },
+gainSonBonus: 3,
   points: { choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 },
   compteARebours: true,         // 3-2-1 avant chaque question
   tempsDefaut: 20,              // secondes par question
