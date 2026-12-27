@@ -581,6 +581,18 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
+        "question": "🎬 Films & séries : quel film ?",
+        "musique": {
+          "artiste": "Raymond Lefèvre",
+          "titre": "La Soupe Aux Choux: Générique",
+          "lien": "https://open.spotify.com/track/6fZSU4LCrgBQq7QIRDHlg7",
+          "debut": "0:00",
+          "duree": 40
+        },
+        "reponse": "La Soupe aux choux (Raymond Lefèvre)"
+      },
+      {
+        "mode": "buzzer",
         "question": "Rap français",
         "musique": {
           "artiste": "PNL",
