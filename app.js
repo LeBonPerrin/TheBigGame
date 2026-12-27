@@ -411,7 +411,8 @@ function av(p, cls = '') {
   if (!p) return '';
   return p.avatar ? `<img class="av ${cls}" src="${p.avatar}" alt="">` : `<span class="av av-i ${cls}" style="--c:${p.color}">${esc(((p.name || '?').match(/\p{L}|\p{N}/u) || [Array.from(p.name || '?')[0]])[0].toUpperCase())}</span>`;
 }
-const manche = () => MANCHES[S.mi] || null;
+const NB_TEST = 3; // en mode test : seulement les 3 premières questions de chaque manche
+const manche = () => { const m = MANCHES[S.mi]; if (!m) return null; return S.test && m.items.length > NB_TEST ? Object.assign({}, m, { items: m.items.slice(0, NB_TEST) }) : m; };
 const enEntrainement = () => !!(manche() && manche().entrainement);
 // numéro affiché : les manches d'entraînement ne comptent pas
 function numManche(mi = S.mi) { const m = MANCHES[mi]; if (!m) return ''; if (m.entrainement) return '0'; return String(MANCHES.slice(0, mi + 1).filter(x => !x.entrainement).length); }
@@ -916,7 +917,7 @@ function modeTest(actif) {
   if (actif) {
     S.test = true;
     for (const [id, name] of ROBOTS) S.players[id] = { id, name, score: 0, last: 0, streak: 0, color: couleurPour(id + 'x'), on: true, bot: true };
-    toast('🧪 Mode test : 3 robots ont rejoint la partie');
+    toast('🧪 Mode test : 3 robots ont rejoint la partie · 3 questions par manche');
   } else {
     S.test = false;
     for (const [id] of ROBOTS) delete S.players[id];
@@ -1388,10 +1389,16 @@ function fermerOverlay() { const o = $('#overlay'); o.classList.add('hidden'); o
 
 async function ouvrirPrep() {
   const L = [];
-  MANCHES.forEach((m, mi) => m.items.forEach((it, ii) => { if (it.musique) L.push({ mi, ii, m: it.musique }); }));
-  ouvrirOverlay(`<h2>🎧 Vérification des musiques</h2>
+  const ok = m => m && (m.artiste || m.lien || m.fichier);
+  MANCHES.forEach((m, mi) => m.items.forEach((it, ii) => {
+    if (ok(it.musique)) L.push({ lab: labelManche(mi) + ' · Q' + (ii + 1), m: it.musique });
+    if (ok(it.musiqueReveal)) L.push({ lab: labelManche(mi) + ' · Q' + (ii + 1) + ' (révélation)', m: it.musiqueReveal });
+  }));
+  if (ok(CFG.musiqueClassement)) L.push({ lab: '🏆 Classement', m: CFG.musiqueClassement });
+  if (ok(CFG.musiqueBonus)) L.push({ lab: '🎰 Bonus', m: CFG.musiqueBonus });
+  ouvrirOverlay(`<h2>🎧 Vérification des musiques (${L.length})</h2>
     <p class="muted">Vérifie que chaque morceau est le bon et écoute le départ de l'extrait. Si la version est mauvaise, ajoute <code>lien: "…"</code> dans contenu.js.</p>
-    <div class="prep">${L.map((x, k) => `<div class="prep-row"><span class="muted">M${x.mi + 1}·Q${x.ii + 1}</span>
+    <div class="prep">${L.map((x, k) => `<div class="prep-row"><span class="muted">${esc(x.lab)}</span>
       <span><b>${esc(x.m.artiste)}</b> – ${esc(x.m.titre)} <span class="muted">@ ${esc(x.m.debut || '0:00')}</span></span>
       <span id="pr${k}" class="muted">…</span>
       <button data-h="ecoute" data-k="${k}">▶ 8 s</button></div>`).join('') || '<p>Aucune musique dans contenu.js</p>'}</div>
