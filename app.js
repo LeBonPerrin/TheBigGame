@@ -405,6 +405,12 @@ function sauver() {
   const { players, mi, ii, phase } = S;
   LS.set('quizState', { players, mi, ii, phase, mancheStart: S.mancheStart, stats: S.stats, test: S.test, bannis: S.bannis || [], bonusHist: S.bonusHist || [], poulpeManche: S.poulpeManche });
 }
+const avatarValide = a => typeof a === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a) && a.length < 80000;
+// petit rond avec la photo du joueur (ou son initiale)
+function av(p, cls = '') {
+  if (!p) return '';
+  return p.avatar ? `<img class="av ${cls}" src="${p.avatar}" alt="">` : `<span class="av av-i ${cls}" style="--c:${p.color}">${esc(((p.name || '?').match(/\p{L}|\p{N}/u) || [Array.from(p.name || '?')[0]])[0].toUpperCase())}</span>`;
+}
 const manche = () => MANCHES[S.mi] || null;
 const item = () => { const m = manche(); return m && m.items[S.ii] || null; };
 const joueurs = () => Object.values(S.players);
@@ -741,7 +747,7 @@ function htmlBonus() {
   return `
     <div class="bonus">
       <h1 class="titre-jeu">🎰 Le bonus du dernier</h1>
-      <div class="bonus-qui"><span class="bonus-nomj" style="--c:${p.color}">${esc(p.name)}</span> ${b.etat === 'attente' ? 'peut lancer la machine depuis son téléphone !' : 'tente sa chance…'}</div>
+      <div class="bonus-qui">${av(p, 'av-l')} <span class="bonus-nomj" style="--c:${p.color}">${esc(p.name)}</span> ${b.etat === 'attente' ? 'peut lancer la machine depuis son téléphone !' : 'tente sa chance…'}</div>
       <div class="machine ${b.etat}">${[0, 1, 2].map(i => `<div class="rouleau"><span id="rl${i}">${BONUS[i * 2].e}</span></div>`).join('')}</div>
       <div class="bonus-liste">${BONUS.map(x => `<span title="${esc(x.desc)}">${x.e} ${esc(x.nom)}</span>`).join('')}</div>
     </div>`;
@@ -919,6 +925,7 @@ function traiter(info, d, conn) {
     if (pris) { let k = 2; while (joueurs().some(p => norm(p.name) === norm(name + ' ' + k))) k++; name = name + ' ' + k; }
     const neuf = !S.players[pid];
     S.players[pid] = Object.assign(S.players[pid] || { id: pid, score: 0, last: 0, streak: 0, color: couleurPour(pid) }, { name, on: true });
+    if (avatarValide(d.avatar)) S.players[pid].avatar = d.avatar;
     info.role = 'joueur'; info.pid = pid;
     if (neuf) { SFX.join(); if (S.mi >= 0) S.mancheStart[pid] = 0; }
     broadcast(); return;
@@ -934,6 +941,7 @@ function traiter(info, d, conn) {
     if (tous) finQuestion(); else broadcast();
     return;
   }
+  if (d.t === 'avatar' && info.pid && S.players[info.pid]) { if (avatarValide(d.avatar)) S.players[info.pid].avatar = d.avatar; else delete S.players[info.pid].avatar; lastHostKey = ''; broadcast(); return; }
   if (d.t === 'tirer' && info.pid && S.phase === 'bonus' && S.bonus && S.bonus.pid === info.pid) { tirerBonus(); return; }
   if (d.t === 'buzz' && info.pid && S.phase === 'question') {
     const it = item(); if (!it || it.mode !== 'buzzer' || S.buzz.locked.includes(info.pid)) return;
@@ -977,7 +985,7 @@ function vueAdmin() {
     answers: Object.entries(S.answers).map(([pid, a]) => ({ pid, name: (S.players[pid] || {}).name || '?', v: it && it.mode === 'choix' ? (SHAPES[a.v] + ' ' + it.choix[a.v]) : a.v, ok: a.ok, etoiles: a.etoiles || 0, s: (a.ms / 1000).toFixed(1) })),
     buzz: S.phase === 'buzz' ? { name: (S.players[S.buzz.who] || {}).name } : null,
     locked: S.buzz.locked.map(pid => (S.players[pid] || {}).name),
-    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot })), nbBannis: (S.bannis || []).length, overlay: S.overlay,
+    players: classement().map(p => ({ id: p.id, name: p.name, score: p.score, on: p.on, color: p.color, bot: !!p.bot, avatar: p.avatar })), nbBannis: (S.bannis || []).length, overlay: S.overlay,
     nbRep: Object.keys(S.answers).length, nbOn: connectes().length,
     spotify: SP.connecte() ? (SP.status || 'connecté') : 'non connecté', test: !!S.test,
     bonusHist: (S.bonusHist || []).map(x => { const b = BONUS.find(y => y.id === x.res) || {}; return `M${x.mi} · ${b.e} ${b.nom} → ${x.name}`; })
@@ -1058,7 +1066,7 @@ function renderHote() {
   if (k !== lastHostKey) {
     lastHostKey = k;
     $('#app').innerHTML = (S.test ? '<div class="bandeau-test">🧪 MODE TEST</div>' : '') + htmlHote()
-      + (S.flash ? `<div class="flash-merite"><div class="fm-e">⭐</div><div class="fm-t">Point mérite !</div><div class="fm-n" style="--c:${(S.players[S.flash.pid] || {}).color}">${esc(S.flash.name)}</div><div class="fm-p">+${S.flash.pts}</div></div>` : '') + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '')
+      + (S.flash ? `<div class="flash-merite"><div class="fm-e">⭐</div><div class="fm-t">Point mérite !</div>${av(S.players[S.flash.pid], 'av-xl')}<div class="fm-n" style="--c:${(S.players[S.flash.pid] || {}).color}">${esc(S.flash.name)}</div><div class="fm-p">+${S.flash.pts}</div></div>` : '') + (S.overlay === 'classement' && S.phase !== 'scores' ? `<div class="ovl-classement">${htmlBoard(false)}</div>` : '')
       + (S.overlay === 'qr' && !['lobby', 'reprise'].includes(S.phase) ? `<div class="ovl-qr"><h2>📱 Rejoindre la partie</h2><div class="qr">${qrSvg(baseUrl() + '?j=' + hostId + extraParams())}</div><p>Scanne pour (re)rejoindre — ton score est gardé si tu reprends le même téléphone</p></div>` : '');
     apresRenduHote();
   }
@@ -1069,7 +1077,7 @@ function renderHote() {
     if (box.querySelector(`[data-pid="${CSS.escape(pid)}"]`)) continue;
     const p = S.players[pid]; if (!p) continue;
     const d = document.createElement('div'); d.className = 'rep-chip'; d.dataset.pid = pid; d.style.setProperty('--c', p.color);
-    d.innerHTML = `✔ <b>${esc(p.name)}</b> a répondu`; box.appendChild(d); SFX.tone(1180, .08, 'triangle', .08);
+    d.innerHTML = `${av(p)} <b>${esc(p.name)}</b> a répondu`; box.appendChild(d); SFX.tone(1180, .08, 'triangle', .08);
   }
   renderPanneau();
   majSalon();
@@ -1088,7 +1096,7 @@ function htmlHote() {
         </div>
         <div class="lobby-joueurs">
           <h2>Joueurs <span class="pill">${joueurs().length}</span></h2>
-          <div class="bulles">${joueurs().map((p, i) => `<div class="bulle ${p.on ? '' : 'off'}" style="--c:${p.color};--i:${i}">${esc(p.name)}</div>`).join('') || '<p class="muted">Personne pour l\'instant…</p>'}</div>
+          <div class="bulles">${joueurs().map((p, i) => `<div class="bulle ${p.on ? '' : 'off'}" style="--c:${p.color};--i:${i}">${av(p)}${esc(p.name)}</div>`).join('') || '<p class="muted">Personne pour l\'instant…</p>'}</div>
           <p class="attente">En attente du lancement…</p>
         </div>
       </div>
@@ -1132,6 +1140,7 @@ function htmlHote() {
     case 'buzz': { const w = S.players[S.buzz.who] || {}; return `
       <div class="buzzscreen">
         <div class="buzz-label">BUZZ !</div>
+        ${w.avatar ? `<img class="av av-xl" src="${w.avatar}" alt="">` : ''}
         <div class="buzz-name" style="--c:${w.color}">${esc(w.name)}</div>
         <div class="buzz-count" id="bcount">${CFG.tempsBuzz}</div>
         <p class="sub">Réponds à voix haute !</p>
@@ -1156,7 +1165,7 @@ function htmlHote() {
         <h1 class="titre-jeu">Petite pause !</h1>
         <div class="pause-n" id="pcount">${fmtMinSec(S.pauseFin - Date.now())}</div>
         <p class="sub">On remplit les verres, on se dégourdit les jambes…${suiv ? ` Ensuite : <b>${esc(suiv.titre)}</b>` : ''}</p>
-        <div class="pause-top">${classement().slice(0, 5).map((p, i) => `<div class="row" style="--c:${p.color};--i:${i}"><span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')}</div>
+        <div class="pause-top">${classement().slice(0, 5).map((p, i) => `<div class="row" style="--c:${p.color};--i:${i}"><span class="rk">${i + 1}</span>${av(p)}<span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></div>`).join('')}</div>
       </div>`; }
     case 'fin': return htmlPodium();
   }
@@ -1225,7 +1234,7 @@ function htmlReveal(m, it) {
       ${it.musique ? `<div class="track">🎵 <b>${esc(it.musique.artiste)}</b> — ${esc(it.musique.titre)}</div>` : it.musiqueReveal && it.musiqueReveal.artiste ? `<div class="track">🎵 <b>${esc(it.musiqueReveal.artiste)}</b> — ${esc(it.musiqueReveal.titre)}</div>` : ''}
       ${it.image ? `<div class="reveal-img"><img src="${esc(mediaUrl(it.image))}" alt=""></div>` : ''}
       ${corps}
-      <div class="gains">${gains.map(([pid, g], i) => `<div class="gain" style="--c:${(S.players[pid] || {}).color};--i:${i}">${esc((S.players[pid] || {}).name)} <b>+${g}</b></div>`).join('') || '<div class="muted">Aucun point sur cette question</div>'}</div>
+      <div class="gains">${gains.map(([pid, g], i) => `<div class="gain" style="--c:${(S.players[pid] || {}).color};--i:${i}">${av(S.players[pid])}${esc((S.players[pid] || {}).name)} <b>+${g}</b></div>`).join('') || '<div class="muted">Aucun point sur cette question</div>'}</div>
     </div>`;
 }
 function htmlBoard(anim) {
@@ -1234,7 +1243,7 @@ function htmlBoard(anim) {
     const from = anim ? (S.prev[p.id] ?? 0) : p.score;
     const delta = p.score - (S.mancheStart[p.id] ?? 0);
     return `<div class="row ${i < 3 ? 'top' + (i + 1) : ''}" style="--c:${p.color};--i:${i}">
-      <span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}${p.streak >= 3 ? ' 🔥' : ''}</span>
+      <span class="rk">${i + 1}</span>${av(p)}<span class="nm">${esc(p.name)}${p.streak >= 3 ? ' 🔥' : ''}</span>
       ${anim && delta ? `<span class="delta">+${delta}</span>` : ''}
       <span class="sc" data-from="${from}" data-to="${p.score}">${anim ? from : p.score}</span></div>`;
   }).join('')}</div>`;
@@ -1245,7 +1254,7 @@ function htmlTrophees() {
 }
 function htmlPodium() {
   const c = classement(), [a, b, d] = c;
-  const plot = (p, n) => p ? `<div class="plot p${n}" style="--c:${p.color}"><div class="pn">${esc(p.name)}</div><div class="ps">${p.score} pts</div><div class="pb">${n}</div></div>` : '<div class="plot vide"></div>';
+  const plot = (p, n) => p ? `<div class="plot p${n}" style="--c:${p.color}">${av(p, 'av-l')}<div class="pn">${esc(p.name)}</div><div class="ps">${p.score} pts</div><div class="pb">${n}</div></div>` : '<div class="plot vide"></div>';
   return `<div class="fin">
     <h1 class="titre-jeu">🏆 Podium 🏆</h1>
     <div class="podium">${plot(b, 2)}${plot(a, 1)}${plot(d, 3)}</div>
@@ -1308,7 +1317,7 @@ function htmlAdmin(v) {
 }
 function htmlSalon(v) {
   return `<div class="salon-list">${v.players.map(p => `<div class="salon-pl ${p.on ? '' : 'off'}">
-      <span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b>
+      ${p.avatar ? `<img class="av" src="${p.avatar}" alt="">` : `<span class="dot" style="background:${p.color}"></span>`}<b>${esc(p.name)}</b>
       <span class="muted small">${p.bot ? '🤖 robot' : p.on ? '🟢 connecté' : '⚪ déconnecté'} · ${p.score} pts</span>
       <span class="salon-act"><button data-cmd="renommer" data-arg="${esc(p.id)}" data-prompt="Nouveau nom pour ${esc(p.name)} :" data-def="${esc(p.name)}">✏️ Renommer</button>
       <button data-cmd="kick" data-arg="${esc(p.id)}" data-confirm="Exclure ${esc(p.name)} ? (il pourra revenir en rescannant le QR code)">✕ Exclure</button>
@@ -1488,6 +1497,7 @@ function envoyer(o) { try { C.conn && C.conn.open && C.conn.send(o); } catch (e)
 /* ---------- joueur ---------- */
 let pid = LS.get('quizPid', null); if (!pid) { pid = rid(10); LS.set('quizPid', pid); }
 let monNom = LS.get('quizNom', '');
+let monAvatar = LS.get('quizAvatar', '');
 let rejoint = ROLE === 'joueur' && LS.get('quizRejoint', null) === params.get('j') && !!monNom;
 
 function initJoueur() {
@@ -1495,7 +1505,7 @@ function initJoueur() {
   document.body.classList.add('phone');
   setTheme('fete');
   renderJoueur();
-  connecterClient(params.get('j'), () => { if (monNom && rejoint) envoyer({ t: 'join', pid, name: monNom }); renderJoueur(); }, d => {
+  connecterClient(params.get('j'), () => { if (monNom && rejoint) envoyer({ t: 'join', pid, name: monNom, avatar: monAvatar || undefined }); renderJoueur(); }, d => {
     if (d.t === 'state') {
       C.V = d; C.answered = d.me && d.me.answered; if (d.titre) document.title = d.titre;
       if (d.remaining != null) { C.deadline = Date.now() + d.remaining; C.total = d.total; } else C.deadline = 0;
@@ -1512,16 +1522,18 @@ function initJoueur() {
     if (a === 'join') {
       const n = ($('#nom').value || '').trim(); if (!n) { $('#nom').focus(); return; }
       monNom = n.slice(0, 16); LS.set('quizNom', monNom); rejoint = true; LS.set('quizRejoint', params.get('j')); gardeEcran();
-      envoyer({ t: 'join', pid, name: monNom }); vibrate(30); renderJoueur(true);
+      envoyer({ t: 'join', pid, name: monNom, avatar: monAvatar || undefined }); vibrate(30); renderJoueur(true);
       if (!(C.conn && C.conn.open)) setStatut('Connexion à la partie… tu seras ajouté automatiquement');
     } else if (a === 'choix') { if (C.answered) return; C.answered = true; envoyer({ t: 'answer', v: +b.dataset.v }); vibrate(40); renderJoueur(true); }
     else if (a === 'texte') {
       const v = ($('#rep').value || '').trim(); if (!v || C.answered) return;
       C.answered = true; envoyer({ t: 'answer', v }); vibrate(40); renderJoueur(true);
+    } else if (a === 'photo-suppr') { monAvatar = ''; LS.del('quizAvatar'); if (rejoint) envoyer({ t: 'avatar', avatar: '' }); renderJoueur(true);
     } else if (a === 'tirer') { envoyer({ t: 'tirer' }); vibrate([100, 50, 100]); b.disabled = true; b.textContent = '…';
     } else if (a === 'buzz') { envoyer({ t: 'buzz' }); vibrate([60, 30, 60]); b.classList.add('pressed'); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('[data-j="texte"]') || $('[data-j="join"]'); if (b) b.click(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'photo' && e.target.files && e.target.files[0]) ouvrirRecadrage(e.target.files[0]); });
   setInterval(() => {
     const bar = $('#tbar');
     if (bar && C.deadline) bar.style.width = Math.max(0, (C.deadline - Date.now()) / C.total * 100) + '%';
@@ -1548,19 +1560,54 @@ function renderJoueur(force) {
   if (V && V.phase === 'fin' && avant !== k && V.me && V.me.rank === 1) confetti(5000);
   const inp = $('#rep') || (!rejoint && $('#nom')); if (inp && !inp.value) setTimeout(() => inp.focus(), 50);
 }
-function enTete(V) { return V && V.me ? `<div class="ph-top"><span class="dot" style="background:${V.me.color}"></span><b>${esc(V.me.name)}</b><span class="ph-sc">${V.me.score} pts</span></div>` : ''; }
+/* ---------- photo du joueur : prise, recadrage dans un rond ---------- */
+function blocPhoto(grand) {
+  return `<div class="ph-photo">
+    <label class="ph-photo-rond ${grand ? 'grand' : ''}">${monAvatar ? `<img src="${monAvatar}" alt="">` : '<span>📸</span>'}<input type="file" id="photo" accept="image/*" hidden></label>
+    <div class="ph-photo-txt">${monAvatar ? 'Touche le rond pour changer ta photo' : 'Ajoute ta tête (facultatif)'}${monAvatar ? ' · <button class="lien" data-j="photo-suppr">retirer</button>' : ''}</div></div>`;
+}
+function ouvrirRecadrage(fichier) {
+  const url = URL.createObjectURL(fichier), o = $('#overlay');
+  o.innerHTML = `<div class="crop"><h2>Recentre ta tête</h2><div class="crop-vue" id="cropvue"><img id="cropimg" src="${url}" alt="" draggable="false"></div>
+    <label class="crop-zoom">🔍 <input type="range" id="cropzoom" min="1" max="4" step="0.01" value="1"></label>
+    <p class="muted">Fais glisser la photo avec le doigt</p>
+    <div class="crop-btns"><button class="b-next" id="cropok">Valider</button><button class="crop-annuler" id="cropko">Annuler</button></div></div>`;
+  o.classList.remove('hidden');
+  const img = $('#cropimg'), vue = $('#cropvue'), zoom = $('#cropzoom');
+  let z = 1, dx = 0, dy = 0, base = 1;
+  const appliquer = () => { img.style.transform = `translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${base * z})`; };
+  img.onload = () => { const V = vue.clientWidth; base = V / Math.min(img.naturalWidth, img.naturalHeight); img.style.width = img.naturalWidth + 'px'; img.style.height = img.naturalHeight + 'px'; appliquer(); };
+  zoom.oninput = () => { z = +zoom.value; appliquer(); };
+  let drag = null;
+  vue.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, dx, dy }; vue.setPointerCapture(e.pointerId); };
+  vue.onpointermove = e => { if (!drag) return; dx = drag.dx + e.clientX - drag.x; dy = drag.dy + e.clientY - drag.y; appliquer(); };
+  vue.onpointerup = vue.onpointercancel = () => { drag = null; };
+  const fermer = () => { o.classList.add('hidden'); o.innerHTML = ''; URL.revokeObjectURL(url); const f = $('#photo'); if (f) f.value = ''; };
+  $('#cropko').onclick = fermer;
+  $('#cropok').onclick = () => {
+    const V = vue.clientWidth, T = 160, c = document.createElement('canvas'); c.width = c.height = T;
+    const x = c.getContext('2d'), k = T / V, s = base * z * k;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, T, T);
+    x.drawImage(img, T / 2 + dx * k - img.naturalWidth * s / 2, T / 2 + dy * k - img.naturalHeight * s / 2, img.naturalWidth * s, img.naturalHeight * s);
+    monAvatar = c.toDataURL('image/jpeg', 0.82); LS.set('quizAvatar', monAvatar);
+    if (rejoint) envoyer({ t: 'avatar', avatar: monAvatar });
+    fermer(); vibrate(30); renderJoueur(true);
+  };
+}
+function enTete(V) { return V && V.me ? `<div class="ph-top">${monAvatar ? `<img class="av" src="${monAvatar}" alt="">` : `<span class="dot" style="background:${V.me.color}"></span>`}<b>${esc(V.me.name)}</b><span class="ph-sc">${V.me.score} pts</span></div>` : ''; }
 function htmlJoueur(V) {
   if (!rejoint || !V || !V.me) return `
     <div class="ph-join">
       <div class="ph-logo">🎤</div>
       <h1 class="titre-jeu">${esc(V ? V.titre : (C.titre || ''))}</h1>
+      ${blocPhoto(false)}
       <input id="nom" maxlength="16" placeholder="Ton prénom" value="${esc(monNom)}" autocomplete="off">
       <button class="b-next" data-j="join">C'est parti !</button>
     </div>`;
   const me = V.me, it = V.item, top = enTete(V);
   const timer = `<div class="timer ph-timer"><div class="timer-bar" id="tbar"></div></div>`;
   switch (V.phase) {
-    case 'lobby': case 'reprise': return `${top}<div class="ph-center"><div class="ph-big">✅</div><h2>Tu es dans la partie !</h2><p class="muted">${V.nb} joueur${V.nb > 1 ? 's' : ''} connecté${V.nb > 1 ? 's' : ''}</p><p>Regarde la télé, ça va commencer…</p></div>`;
+    case 'lobby': case 'reprise': return `${top}<div class="ph-center">${blocPhoto(true)}<h2>Tu es dans la partie !</h2><p class="muted">${V.nb} joueur${V.nb > 1 ? 's' : ''} connecté${V.nb > 1 ? 's' : ''}</p><p>Regarde la télé, ça va commencer…</p></div>`;
     case 'compte': return `${top}<div class="ph-center">${it.double ? '<div class="badge-double">⚡ ×2</div>' : ''}<div class="ph-num">Prépare-toi !</div><h2>${esc(it.question)}</h2><div class="ph-bigrank">⏳</div></div>`;
     case 'intro': return `${top}<div class="ph-center"><div class="ph-num">Manche ${V.manche.n}</div><h2>${esc(V.manche.titre)}</h2><p>${esc(V.manche.sousTitre)}</p>${V.manche.x > 1 ? `<div class="x2">Points ×${V.manche.x}</div>` : ''}</div>`;
     case 'question':

@@ -491,3 +491,29 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .ed-coupe{background:#fef9c3;border:1px solid #ca8a04}
 .ed .muted{color:#4b5563}
 .ed code{background:#e5e7eb}
+
+/* photos des joueurs */
+.av{width:1.6em;height:1.6em;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:none;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.3);margin-right:.35em}
+.av-i{background:var(--c);color:#111;font-weight:900;font-size:.8em;width:2em;height:2em}
+.av-l{width:3em;height:3em}
+.av-xl{width:clamp(90px,16vh,170px);height:clamp(90px,16vh,170px);border-width:5px;margin:0 auto 1vh}
+.bulle{display:inline-flex;align-items:center}
+.row .av{width:1.5em;height:1.5em}
+.plot .av-l{width:clamp(60px,7vw,110px);height:clamp(60px,7vw,110px);margin:0 0 .4rem;animation:pop .6s both;animation-delay:inherit}
+.p1 .av-l{animation-delay:3.2s}.p2 .av-l{animation-delay:2.2s}.p3 .av-l{animation-delay:1.3s}
+.rep-chip .av,.gain .av{width:1.4em;height:1.4em;border-width:1px}
+.ph-top .av{width:30px;height:30px;margin:0}
+.ph-photo{display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.ph-photo-rond{width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.15);border:3px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;font-size:2.4rem}
+.ph-photo-rond.grand{width:130px;height:130px}
+.ph-photo-rond img{width:100%;height:100%;object-fit:cover}
+.ph-photo-txt{font-size:.9rem;color:var(--muted)}
+.lien{background:none;border:0;color:inherit;text-decoration:underline;padding:0;font:inherit}
+.crop{background:#13102a;color:#fff;border-radius:22px;padding:1.4rem;width:min(92vw,400px);display:flex;flex-direction:column;align-items:center;gap:.8rem;text-align:center}
+.crop-vue{position:relative;width:min(75vw,280px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#000;touch-action:none;box-shadow:0 0 0 4px #ffd23f}
+.crop-vue img{position:absolute;left:50%;top:50%;transform-origin:center;max-width:none;user-select:none;pointer-events:none}
+.crop-zoom{display:flex;align-items:center;gap:.6rem;width:100%}
+.crop-zoom input{flex:1}
+.crop-btns{display:flex;gap:.6rem;width:100%}
+.crop-btns .b-next{flex:1}
+.crop-annuler{flex:1;background:rgba(255,255,255,.15);border-radius:18px;font-weight:700}
