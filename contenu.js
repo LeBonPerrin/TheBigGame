@@ -36,36 +36,84 @@
 // =====================================================================
 
 window.CONFIG = {
-  titre: "Le Grand Quiz de Maël",
-  spotifyClientId: "dbc805291b794decbd96da3349a479fe",          // ← colle ici le Client ID de ton appli Spotify (voir LISEZMOI)
-  codeAdmin: "2712",            // ← code secret du téléphone admin (change-le !)
-  // Barème (inspiré de Kahoot) : max par bonne réponse, la vitesse fait descendre jusqu'à la moitié
-  // Musique jouée pendant chaque classement entre les manches
-  musiqueClassement: { artiste: "The Greatest Bits", titre: "Mario Kart 8 Theme", lien: "https://open.spotify.com/track/3DRThoVWxEDR5ka2PxfOxN", debut: "0:00", duree: 20 },
-  // Bonus du dernier : musique pendant le tirage (Les Dents de la mer)
-  bonus: true,
-musiqueBonus: { artiste: "Keith & Matthew Strachan", titre: "Let's Play for One Million! (Qui veut gagner des millions)", lien: "https://open.spotify.com/track/7s2grKu5O94hPZIxxa0HMB", debut: "0:00" },
-sonBonus: "audio/coffre-zelda.mp3",
-gainSonBonus: 0.3,
-  points: { choix: 1000, ecrit: 1000, buzzer: 200, estimation: 1000, merite: 500 },
-  compteARebours: true,         // 3-2-1 avant chaque question
-  tempsDefaut: 20,              // secondes par question
-  tempsBuzzer: 40,              // durée max d'une question buzzer
-  tempsBuzz: 5,                 // secondes pour répondre après un buzz
-  dureeExtrait: 20,             // secondes d'extrait par défaut
-  penaliteBuzz: 100,            // points retirés pour un mauvais buzz
-
-  // Voix de l'animateur (synthèse vocale du navigateur, ou fichiers audio par manche)
-  voix: {
-    coupee: true,               // true = pas de voix off (tu animes à l'oral) ; false = voix active
-    active: true,
-    nom: "",                    // ex. "Henri" ou "Remy" — vide = meilleure voix française trouvée
-    vitesse: 0.95,
-    hauteur: 0.9,
-    lireQuestions: true         // lit à voix haute les questions sans musique
+  "titre": "Le Grand Quiz de Maël",
+  "spotifyClientId": "dbc805291b794decbd96da3349a479fe",
+  "codeAdmin": "2712",
+  "pointsMax": 1000,
+  "tempsDefaut": 20,
+  "tempsBuzzer": 40,
+  "tempsBuzz": 5,
+  "dureeExtrait": 20,
+  "penaliteBuzz": 100,
+  "accueil": "Bonsoir à toutes et à tous, et bienvenue dans le Grand Quiz de Maël ! Installez-vous confortablement, sortez vos téléphones, et que le meilleur gagne.",
+  "conclusion": "Et c'est terminé ! Un immense bravo à {gagnant}, notre grand champion de la soirée. Merci à tous d'avoir joué, et joyeux anniversaire Maël !",
+  "accueilAudio": "",
+  "conclusionAudio": "",
+  "jingle": true,
+  "jingleAudio": "",
+  "musiqueClassement": {
+    "artiste": "The Greatest Bits",
+    "titre": "Mario Kart 8 Theme",
+    "lien": "https://open.spotify.com/track/3DRThoVWxEDR5ka2PxfOxN",
+    "debut": "0:00",
+    "duree": 20
   },
-  accueil: "Bonsoir à toutes et à tous, et bienvenue dans le Grand Quiz de Maël ! Installez-vous confortablement, sortez vos téléphones, et que le meilleur gagne.",
-  conclusion: "Et c'est terminé ! Un immense bravo à {gagnant}, notre grand champion de la soirée. Merci à tous d'avoir joué, et joyeux anniversaire Maël !"
+  "bonus": true,
+  "musiqueBonus": {
+    "artiste": "Keith & Matthew Strachan",
+    "titre": "Let's Play for One Million! (Qui veut gagner des millions)",
+    "lien": "https://open.spotify.com/track/7s2grKu5O94hPZIxxa0HMB",
+    "debut": "0:00"
+  },
+  "sonBonus": "audio/coffre-zelda.mp3",
+  "gainSonBonus": 0.3,
+  "points": {
+    "choix": 1000,
+    "ecrit": 1000,
+    "buzzer": 200,
+    "estimation": 1000,
+    "merite": 500
+  },
+  "compteARebours": true,
+  "voix": {
+    "active": true,
+    "nom": "",
+    "vitesse": 0.95,
+    "hauteur": 0.9,
+    "lireQuestions": true,
+    "lireStats": true,
+    "coupee": true
+  },
+  "regles": {
+    "actif": true,
+    "diapos": [
+      {
+        "emoji": "🎉",
+        "titre": "Bienvenue dans {titre} !",
+        "texte": "Une soirée, plusieurs jeux, un seul champion.\nVotre téléphone, c'est votre manette : gardez-le allumé !"
+      },
+      {
+        "emoji": "🎮",
+        "titre": "Les types de questions",
+        "texte": "🔵 Choix multiple : touchez la bonne réponse, le plus vite possible\n✍️ Réponse écrite : tapez l'artiste, le titre ou la réponse\n🔴 Buzzer : le premier qui buzze répond à voix haute\n🔢 Estimation : le plus proche du bon chiffre gagne\n⭐ Question au mérite : la réponse la plus drôle ou la plus créative gagne des étoiles"
+      },
+      {
+        "emoji": "🏆",
+        "titre": "Les points",
+        "texte": "✅ Bonne réponse : jusqu'à {choix} points, plus vous êtes rapides, plus vous en gagnez\n🔴 Buzzer : {buzzer} points, mais un mauvais buzz coûte {penalite} points\n🔢 Estimation : le plus proche rafle le maximum\n⚡ Questions doublées : points ×2, guettez le badge !"
+      },
+      {
+        "emoji": "🎁",
+        "titre": "Et quelques surprises…",
+        "texte": "Entre les manches, il pourrait se passer des choses…\nRestez attentifs : rien n'est jamais joué !"
+      },
+      {
+        "emoji": "🚀",
+        "titre": "Que le meilleur gagne !",
+        "texte": "Première manche d'essai dans un instant…"
+      }
+    ]
+  }
 };
 
 window.MANCHES = [
@@ -82,7 +130,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Village People",
           "titre": "Y.M.C.A.",
-          "debut": "0:00"
+          "debut": "0:43"
         },
         "choix": [
           "In the Navy",
@@ -90,7 +138,8 @@ window.MANCHES = [
           "Macho Man",
           "Go West"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "temps": 20
       },
       {
         "mode": "ecrit",
@@ -99,29 +148,28 @@ window.MANCHES = [
         "accepte": [
           "berne",
           "bern"
-        ]
+        ],
+        "temps": 20
       },
       {
         "mode": "buzzer",
         "question": "🔴 Buzzer : premier qui reconnaît la chanson !",
         "musique": {
-          "artiste": "Stevie Wonder",
-          "titre": "Happy Birthday",
+          "artiste": "Batterie Fanfare De La Garde Républicaine",
+          "titre": "Hymne National Suisse",
           "debut": "0:00",
-          "duree": 40
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/7whH257rO9bOry6VD2h1p6"
         },
-        "reponse": "Stevie Wonder – Happy Birthday"
+        "reponse": "Hymne National Suisse",
+        "temps": 20
       },
       {
         "mode": "estimation",
         "question": "🔢 Estimation : combien de cantons compte la Suisse ?",
-        "unite": "",
+        "unite": "Cantons",
         "reponse": 26,
         "temps": 20
-      },
-      {
-        "mode": "merite",
-        "question": "⭐ Question au mérite : ton meilleur souhait d'anniversaire pour Maël, en une phrase !"
       }
     ]
   },
@@ -137,7 +185,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "The Rolling Stones",
           "titre": "(I Can't Get No) Satisfaction",
-          "debut": "0:00"
+          "debut": "2:29"
         },
         "choix": [
           "1960",
@@ -145,15 +193,17 @@ window.MANCHES = [
           "1970",
           "1974"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "temps": 20
       },
       {
         "mode": "choix",
         "question": "En quelle année est sorti ce titre ?",
         "musique": {
-          "artiste": "The Beatles",
-          "titre": "Here Comes The Sun",
-          "debut": "0:00"
+          "artiste": "Charles Aznavour",
+          "titre": "For Me... Formidable",
+          "debut": "0:00",
+          "lien": "https://open.spotify.com/track/6LryRmHPjkdq3hRNAdO9KB"
         },
         "choix": [
           "1963",
@@ -169,7 +219,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "ABBA",
           "titre": "Dancing Queen",
-          "debut": "0:00"
+          "debut": "1:25"
         },
         "choix": [
           "1972",
@@ -185,7 +235,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Claude François",
           "titre": "Alexandrie Alexandra",
-          "debut": "0:00"
+          "debut": "0:23"
         },
         "choix": [
           "1971",
@@ -217,7 +267,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Jean-Jacques Goldman",
           "titre": "Envole-moi",
-          "debut": "0:54",
+          "debut": "1:16",
           "lien": "https://open.spotify.com/track/0DVC2pMTkDmkoAW3XyIdYe"
         },
         "choix": [
@@ -232,9 +282,10 @@ window.MANCHES = [
         "mode": "choix",
         "question": "En quelle année est sorti ce titre ?",
         "musique": {
-          "artiste": "Bon Jovi",
-          "titre": "Livin' On A Prayer",
-          "debut": "0:00"
+          "artiste": "Téléphone",
+          "titre": "Ça (c'est vraiment toi)",
+          "debut": "0:00",
+          "lien": "https://open.spotify.com/track/7p5Na4GvFzP6M7i1ti2YRJ"
         },
         "choix": [
           "1981",
@@ -242,7 +293,8 @@ window.MANCHES = [
           "1990",
           "1994"
         ],
-        "reponse": 1
+        "reponse": 1,
+        "double": true
       },
       {
         "mode": "choix",
@@ -250,7 +302,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Pierre Bachelet",
           "titre": "Vingt ans",
-          "debut": "0:10",
+          "debut": "0:48",
           "lien": "https://open.spotify.com/track/1kFzGRpOROfp94buXJPvnl"
         },
         "choix": [
@@ -260,15 +312,16 @@ window.MANCHES = [
           "1991"
         ],
         "reponse": 2,
-        "double": true
+        "double": false
       },
       {
         "mode": "choix",
         "question": "En quelle année est sorti ce titre ?",
         "musique": {
-          "artiste": "Haddaway",
-          "titre": "What Is Love",
-          "debut": "0:00"
+          "artiste": "Pierre Bachelet",
+          "titre": "En l'an 2001",
+          "debut": "1:13",
+          "lien": "https://open.spotify.com/track/4Lv1Xqqu5vvl3jjiyhGn4j"
         },
         "choix": [
           "1988",
@@ -284,7 +337,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Spice Girls",
           "titre": "Wannabe",
-          "debut": "0:00"
+          "debut": "0:04"
         },
         "choix": [
           "1991",
@@ -317,7 +370,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Daft Punk",
           "titre": "One More Time",
-          "debut": "0:00"
+          "debut": "0:23"
         },
         "choix": [
           "1996",
@@ -333,7 +386,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Diam's",
           "titre": "La boulette",
-          "debut": "0:00"
+          "debut": "0:57"
         },
         "choix": [
           "2002",
@@ -381,26 +434,26 @@ window.MANCHES = [
   },
   {
     "titre": "Émojis",
-    "pauseApres": 5,
     "sousTitre": "Quelle chanson se cache derrière ces émojis ?",
     "theme": "manga",
     "intro": "Deuxième manche : les émojis ! Une chanson se cache derrière chaque série de petits dessins.",
     "items": [
       {
         "mode": "choix",
-        "emoji": "🟣🌧️",
+        "emoji": "🔞💣",
         "question": "Quelle chanson ?",
         "choix": [
-          "Purple Rain",
-          "Singin' in the Rain",
-          "Umbrella",
-          "November Rain"
+          "18's boom",
+          "sex bomb",
+          "major explosion",
+          "18's bomb"
         ],
-        "reponse": 0,
+        "reponse": 1,
         "musiqueReveal": {
-          "artiste": "Prince",
-          "titre": "Purple Rain",
-          "debut": "0:00"
+          "artiste": "Tom Jones",
+          "titre": "Sexbomb",
+          "debut": "0:47",
+          "lien": "https://open.spotify.com/track/7GHKA8GIMcND6c5nN1sFnD"
         }
       },
       {
@@ -408,33 +461,34 @@ window.MANCHES = [
         "emoji": "🐯👁️",
         "question": "Quelle chanson ?",
         "choix": [
-          "Roar",
-          "Eye of the Tiger",
-          "The Lion Sleeps Tonight",
-          "Hungry Eyes"
+          "Eye fo the Tiger",
+          "Eye of the Pimus",
+          "Eye of the Taiger",
+          "Eye of the Tiger"
         ],
         "reponse": 1,
         "musiqueReveal": {
           "artiste": "Survivor",
           "titre": "Eye of the Tiger",
-          "debut": "0:00"
+          "debut": "1:19"
         }
       },
       {
         "mode": "choix",
-        "emoji": "🚀👨",
+        "emoji": "💩💵",
         "question": "Quelle chanson ?",
         "choix": [
-          "Space Oddity",
-          "Man on the Moon",
-          "Rocket Man",
-          "Starman"
+          "Shitty Cash",
+          "Shitty money",
+          "Etron money",
+          "Dirty cash"
         ],
-        "reponse": 2,
+        "reponse": 3,
         "musiqueReveal": {
-          "artiste": "Elton John",
-          "titre": "Rocket Man",
-          "debut": "0:00"
+          "artiste": "PAWSA",
+          "titre": "Dirty Cash (Money Talks)",
+          "debut": "0:27",
+          "lien": "https://open.spotify.com/track/2VyvDGdcVY04cNYou9MFVX"
         }
       },
       {
@@ -442,10 +496,10 @@ window.MANCHES = [
         "emoji": "🧊🧊👶",
         "question": "Quelle chanson ?",
         "choix": [
-          "Frozen",
+          "Frozen baby",
           "Ice Ice Baby",
-          "Cold Heart",
-          "Baby Shark"
+          "Cold Cold Young",
+          "Iceman"
         ],
         "reponse": 1,
         "musiqueReveal": {
@@ -456,7 +510,7 @@ window.MANCHES = [
       },
       {
         "mode": "choix",
-        "emoji": "🎸🏨🌴",
+        "emoji": "🏨🇺🇸🌴",
         "question": "Quelle chanson ?",
         "choix": [
           "Highway to Hell",
@@ -469,24 +523,25 @@ window.MANCHES = [
         "musiqueReveal": {
           "artiste": "Eagles",
           "titre": "Hotel California",
-          "debut": "0:00"
+          "debut": "1:38"
         }
       },
       {
         "mode": "choix",
-        "emoji": "🦁😴🌙",
+        "emoji": "🦁💀🌙",
         "question": "Quelle chanson ?",
         "choix": [
-          "Circle of Life",
-          "Roar",
-          "The Lion Sleeps Tonight",
-          "Hakuna Matata"
+          "Roi lion",
+          "Le lion est mort ce soir",
+          "Tarzan ",
+          "Le lion est morte ce soir"
         ],
-        "reponse": 2,
+        "reponse": 1,
         "musiqueReveal": {
-          "artiste": "The Tokens",
-          "titre": "The Lion Sleeps Tonight",
-          "debut": "0:00"
+          "artiste": "Henri Salvador",
+          "titre": "Le lion est mort ce soir",
+          "debut": "0:11",
+          "lien": "https://open.spotify.com/track/0hUMKXGkWnvv7VP25otgMM"
         }
       },
       {
@@ -494,63 +549,60 @@ window.MANCHES = [
         "emoji": "🛣️🇫🇷🌳",
         "question": "Quelle chanson ?",
         "choix": [
-          "La Vie en rose",
+          "Le Sud",
           "Les Champs-Élysées",
-          "Alors on danse",
-          "Je veux"
+          "Douce france",
+          "l'autoroute du Sud "
         ],
         "reponse": 1,
         "musiqueReveal": {
           "artiste": "Joe Dassin",
           "titre": "Les Champs-Élysées",
-          "debut": "0:00"
+          "debut": "0:24"
         }
       },
       {
         "mode": "choix",
-        "emoji": "👶🔁",
+        "emoji": "🪚👩‍🍼🪚",
         "question": "Quelle chanson ?",
         "choix": [
-          "Oops!... I Did It Again",
-          "Baby",
-          "...Baby One More Time",
-          "Toxic"
+          "scie mâts main si",
+          "Si maman si",
+          "Si mama si",
+          "Scie le gosse"
         ],
-        "reponse": 2,
+        "reponse": 1,
         "musiqueReveal": {
-          "artiste": "Britney Spears",
-          "titre": "...Baby One More Time",
-          "debut": "0:00",
-          "lien": "https://open.spotify.com/track/3MjUtNVVq3C8Fn0MP3zhXa"
-        }
+          "artiste": "France Gall",
+          "titre": "Si maman si",
+          "debut": "0:29",
+          "lien": "https://open.spotify.com/track/03iGLcLtCPf7dZJ76LmMH4"
+        },
+        "temps": 20
       },
       {
         "mode": "merite",
-        "emoji": "🐔🚀🌕🍟",
+        "emoji": "🍔🥜🧈🥤",
         "question": "Question au mérite : invente le titre du film qui correspond à ces émojis !",
-        "double": true
+        "double": true,
+        "reponse": "",
+        "musiqueReveal": {
+          "lien": "https://open.spotify.com/track/6KuGgTwvTa7A5WEKubUD4g",
+          "artiste": "Les Jones",
+          "titre": "Burgers",
+          "debut": "0:14"
+        }
       }
     ]
   },
   {
-    "titre": "Manche mixte – buzzer, films & tubes",
+    "titre": "Manche mixte partie 1",
     "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
     "theme": "battle",
     "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
     "items": [
       {
-        "mode": "buzzer",
-        "question": "Rap français",
-        "musique": {
-          "artiste": "IAM",
-          "titre": "Je danse le Mia",
-          "debut": "0:00",
-          "duree": 40
-        },
-        "reponse": "IAM – Je danse le Mia"
-      },
-      {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "Rock / punk",
         "musique": {
           "artiste": "The Offspring",
@@ -559,10 +611,17 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/4EchqUKQ3qAQuRNKmeIpnf"
         },
-        "reponse": "The Offspring – The Kids Aren't Alright"
+        "reponse": "The Offspring – The Kids Aren't Alright",
+        "double": true,
+        "accepte": [
+          "The Offspring",
+          "The Kids Aren't Alright",
+          "hc bienne",
+          "ehcb"
+        ]
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "Pop italienne",
         "musique": {
           "artiste": "The Kolors",
@@ -571,10 +630,14 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/3QAU2pj4LUKf7yaTgANlQV"
         },
-        "reponse": "The Kolors – ITALODISCO"
+        "reponse": "The Kolors – ITALODISCO",
+        "accepte": [
+          "The Kolors",
+          "ITALODISCO"
+        ]
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "R&B / Hip-hop",
         "musique": {
           "artiste": "DJ Khaled",
@@ -583,21 +646,25 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/1OAh8uOEOvTDqkKFsKksCi"
         },
-        "reponse": "DJ Khaled feat. Rihanna & Bryson Tiller – Wild Thoughts"
+        "reponse": "DJ Khaled feat. Rihanna & Bryson Tiller – Wild Thoughts",
+        "accepte": [
+          "DJ Khaled",
+          "Wild Thoughts"
+        ]
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "Variété française",
         "musique": {
           "artiste": "Michel Sardou",
           "titre": "Les lacs du Connemara",
-          "debut": "0:00",
+          "debut": "0:19",
           "duree": 40
         },
         "reponse": "Michel Sardou – Les lacs du Connemara"
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "Rap français",
         "musique": {
           "artiste": "Naps",
@@ -606,7 +673,11 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/5HerMpAegwiAAFOIXNCxED"
         },
-        "reponse": "Naps – En détente"
+        "reponse": "Naps – En détente",
+        "accepte": [
+          "Naps",
+          "En détente"
+        ]
       },
       {
         "mode": "buzzer",
@@ -657,8 +728,8 @@ window.MANCHES = [
         "double": true
       },
       {
-        "mode": "buzzer",
-        "question": "🎬 Films & séries : quelle série ?",
+        "mode": "ecrit",
+        "question": "🎬 Films & séries : quelle série ? (500pts bonus titre)",
         "musique": {
           "artiste": "Rodrigo Amarante",
           "titre": "Tuyo (Narcos Theme)",
@@ -666,7 +737,10 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/6Dc2tCivms1s2X9myWe4ni"
         },
-        "reponse": "Narcos (Rodrigo Amarante – Tuyo)"
+        "reponse": "Narcos (Rodrigo Amarante – Tuyo)",
+        "accepte": [
+          "Narcos"
+        ]
       },
       {
         "mode": "buzzer",
@@ -692,7 +766,7 @@ window.MANCHES = [
         "reponse": "La casa de papel (Bella Ciao)"
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "🎬 Films & séries : quel film ?",
         "musique": {
           "artiste": "Klaus Badelt",
@@ -701,10 +775,13 @@ window.MANCHES = [
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Pirates des Caraïbes (He's a Pirate)"
+        "reponse": "Pirates des Caraïbes (He's a Pirate)",
+        "accepte": [
+          "Pirates des Caraïbes"
+        ]
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "🎬 Films & séries : quelle série ?",
         "musique": {
           "artiste": "Nick Cave & The Bad Seeds",
@@ -712,10 +789,13 @@ window.MANCHES = [
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "Peaky Blinders (Nick Cave – Red Right Hand)"
+        "reponse": "Peaky Blinders (Nick Cave – Red Right Hand)",
+        "accepte": [
+          "Peaky Blinders"
+        ]
       },
       {
-        "mode": "buzzer",
+        "mode": "ecrit",
         "question": "🎬 Films & séries : quel film ?",
         "musique": {
           "artiste": "Raymond Lefèvre",
@@ -724,7 +804,11 @@ window.MANCHES = [
           "debut": "0:00",
           "duree": 40
         },
-        "reponse": "La Soupe aux choux (Raymond Lefèvre)"
+        "reponse": "La Soupe aux choux (Raymond Lefèvre)",
+        "accepte": [
+          "Louis de Funès",
+          "La Soupe aux choux"
+        ]
       },
       {
         "mode": "buzzer",
@@ -748,11 +832,12 @@ window.MANCHES = [
           "duree": 40,
           "lien": "https://open.spotify.com/track/52LJ3hyknOijCrE5gCD0rE"
         },
-        "reponse": "Gigi D'Agostino – L'Amour Toujours"
+        "reponse": "Gigi D'Agostino – L'Amour Toujours",
+        "double": true
       },
       {
         "mode": "choix",
-        "question": "🏟️ À quelle finale associe-t-on cette chanson ?",
+        "question": "🏟️ À quelle finale de football associe-t-on cette chanson ?",
         "musique": {
           "artiste": "Los Palmeras",
           "titre": "El Bombón",
@@ -769,32 +854,34 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Bonus WTF 🤪",
+        "question": "???",
         "musique": {
           "artiste": "Daler Mehndi",
           "titre": "Tunak Tunak Tun",
           "lien": "https://open.spotify.com/track/131yybV7A3TmC34a0qE8u8",
-          "debut": "0:00",
+          "debut": "0:24",
           "duree": 40
         },
         "reponse": "Daler Mehndi – Tunak Tunak Tun"
       },
       {
         "mode": "buzzer",
-        "question": "Rap français",
+        "question": "electro",
         "musique": {
-          "artiste": "13 Organisé",
-          "titre": "Bande organisée",
-          "debut": "0:00",
-          "duree": 40
+          "artiste": "Enur",
+          "titre": "Calabria - 2007 Club Mix",
+          "debut": "0:10",
+          "duree": 40,
+          "lien": "https://open.spotify.com/track/4qZCpiFmplxybUvjGGpcof"
         },
-        "reponse": "13 Organisé – Bande organisée",
-        "double": true
+        "reponse": "Enur – Calabria - 2007 Club Mix",
+        "double": false
       }
-    ]
+    ],
+    "pauseApres": 5
   },
   {
-    "titre": "Blind test – Réponse écrite",
+    "titre": "Manche mixte partie 2",
     "sousTitre": "Tape l'artiste OU le titre",
     "theme": "jungle",
     "intro": "On entre dans la jungle ! Pas de propositions : vous tapez vous-mêmes l'artiste ou le titre.",
@@ -814,7 +901,7 @@ window.MANCHES = [
         ]
       },
       {
-        "mode": "ecrit",
+        "mode": "buzzer",
         "question": "Artiste ou titre ?",
         "musique": {
           "artiste": "Orelsan",
@@ -860,14 +947,15 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Toto",
-          "titre": "Africa",
-          "debut": "0:00"
+          "artiste": "Shouse",
+          "titre": "Love Tonight (Edit)",
+          "debut": "0:47",
+          "lien": "https://open.spotify.com/track/6OufwUcCqo81guU2jAlDVP"
         },
-        "reponse": "Toto – Africa",
+        "reponse": "Shouse – Love Tonight (Edit)",
         "accepte": [
-          "toto",
-          "africa"
+          "Shouse",
+          "Love Tonight"
         ],
         "double": true
       },
@@ -886,12 +974,12 @@ window.MANCHES = [
         ]
       },
       {
-        "mode": "ecrit",
+        "mode": "buzzer",
         "question": "Artiste ou titre ? (années 70)",
         "musique": {
           "artiste": "Joe Dassin",
           "titre": "L'été indien",
-          "debut": "0:00"
+          "debut": "0:49"
         },
         "reponse": "Joe Dassin – L'été indien",
         "accepte": [
@@ -905,7 +993,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "Johnny Hallyday",
           "titre": "Allumer le feu",
-          "debut": "0:00"
+          "debut": "0:58"
         },
         "reponse": "Johnny Hallyday – Allumer le feu",
         "accepte": [
@@ -915,7 +1003,7 @@ window.MANCHES = [
         ]
       },
       {
-        "mode": "ecrit",
+        "mode": "buzzer",
         "question": "Artiste ou titre ?",
         "musique": {
           "artiste": "Nekfeu",
@@ -932,14 +1020,14 @@ window.MANCHES = [
         "mode": "ecrit",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Smiley",
-          "titre": "T'oublier",
-          "lien": "https://open.spotify.com/track/7IsG5C0o01qkT2mXaHZoUM",
-          "debut": "0:00"
+          "artiste": "Smily",
+          "titre": "Oublier",
+          "lien": "https://open.spotify.com/track/3vreOAUcntEQaPmpjxsQVV",
+          "debut": "0:59"
         },
-        "reponse": "Smiley – T'oublier",
+        "reponse": "Smily – Oublier",
         "accepte": [
-          "smiley",
+          "smily",
           "oublier"
         ]
       },
@@ -961,14 +1049,15 @@ window.MANCHES = [
         ]
       },
       {
-        "mode": "ecrit",
+        "mode": "buzzer",
         "question": "Artiste ou titre ?",
         "musique": {
-          "artiste": "Magic System",
-          "titre": "Premier gaou",
-          "debut": "0:00"
+          "artiste": "MAGIC SYSTEM",
+          "titre": "1er Gaou",
+          "debut": "4:35",
+          "lien": "https://open.spotify.com/track/5ohqZJp2b7HRQ6SWmxnXzU"
         },
-        "reponse": "Magic System – Premier gaou",
+        "reponse": "MAGIC SYSTEM – 1er Gaou",
         "accepte": [
           "magic system",
           "premier gaou"
