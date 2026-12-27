@@ -1061,6 +1061,24 @@ window.MANCHES = [
         "accepte": [
           "magic system",
           "premier gaou"
+        ]
+      },
+      {
+        "mode": "ecrit",
+        "question": "Artiste ou titre ?",
+        "musique": {
+          "artiste": "Djadja & Dinaz",
+          "titre": "Vesqui les palabe",
+          "fichier": "audio/djadja-dinaz-vesqui.mp3",
+          "debut": "0:00",
+          "duree": 45
+        },
+        "reponse": "Djadja & Dinaz – Vesqui les palabe",
+        "accepte": [
+          "djadja",
+          "dinaz",
+          "vesqui",
+          "palabe"
         ],
         "double": true
       }
