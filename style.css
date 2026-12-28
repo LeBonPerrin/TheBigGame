@@ -562,3 +562,4 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 #menu3 .m3-liste button { text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: #111; font-size: 16px; cursor: pointer; }
 #menu3 .m3-liste button:hover { background: #eef2f7; }
 body.panneau-ouvert #menu3 { right: calc(min(420px, 92vw) + 10px); }
+.machine-1 .rouleau{width:clamp(180px,24vw,360px);font-size:clamp(6rem,14vw,13rem)}

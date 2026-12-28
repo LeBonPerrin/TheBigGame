@@ -818,20 +818,20 @@ function htmlBonus() {
     <div class="bonus">
       <h1 class="titre-jeu">🎰 Le bonus du dernier</h1>
       <div class="bonus-qui">${av(p, 'av-l')} <span class="bonus-nomj" style="--c:${p.color}">${esc(p.name)}</span> ${b.etat === 'attente' ? 'peut lancer la machine depuis son téléphone !' : 'tente sa chance…'}</div>
-      <div class="machine ${b.etat}">${[0, 1, 2].map(i => `<div class="rouleau"><span id="rl${i}">${BONUS[i * 2].e}</span></div>`).join('')}</div>
+      <div class="machine machine-1 ${b.etat}"><div class="rouleau"><span id="rl0">❓</span></div></div>
       <div class="bonus-liste">${BONUS.map(x => `<span title="${esc(x.desc)}">${x.e} ${esc(x.nom)}</span>`).join('')}</div>
     </div>`;
 }
 function boucleBonus(now) {
   const b = S.bonus; if (!b || b.etat !== 'tourne') return;
   const t = now - b.debut, res = BONUS.find(x => x.id === b.res);
-  const arrets = [BONUS_TOURNE * 0.45, BONUS_TOURNE * 0.7, BONUS_TOURNE * 0.97];
-  for (let i = 0; i < 3; i++) {
+  const arrets = [BONUS_TOURNE * 0.97]; // une seule roue : le résultat n'apparaît qu'à la toute fin
+  for (let i = 0; i < 1; i++) {
     const el = $('#rl' + i); if (!el) continue;
     if (t >= arrets[i]) { if (el.textContent !== res.e) { el.textContent = res.e; el.parentElement.classList.add('arret'); SFX.tone(220 + i * 110, .25, 'square', .12); } continue; }
     // ralentit progressivement avant l'arrêt
-    const reste = arrets[i] - t, pas = reste < 1500 ? 380 : reste < 3000 ? 200 : 90;
-    if (!el._t || now - el._t > pas) { el._t = now; el.textContent = BONUS[Math.floor(Math.random() * BONUS.length)].e; SFX.tone(900, .03, 'square', .03); }
+    const reste = arrets[i] - t, pas = reste < 1200 ? 450 : reste < 2500 ? 260 : reste < 4000 ? 160 : 80;
+    if (!el._t || now - el._t > pas) { el._t = now; let e; do { e = BONUS[Math.floor(Math.random() * BONUS.length)].e; } while (e === el.textContent); el.textContent = e; SFX.tone(900, .03, 'square', .03); }
   }
 }
 function afficherScores() {
