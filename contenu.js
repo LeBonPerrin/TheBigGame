@@ -436,7 +436,7 @@ window.MANCHES = [
     "titre": "Émojis",
     "sousTitre": "Quelle chanson se cache derrière ces émojis ?",
     "theme": "manga",
-    "intro": "Deuxième manche : les émojis ! Une chanson se cache derrière chaque série de petits dessins.",
+    "intro": "Deuxième manche : les émojis ! Une chanson se cache derrière chaque série de petits dessins… et pour finir, une question au mérite.",
     "items": [
       {
         "mode": "choix",
@@ -597,9 +597,9 @@ window.MANCHES = [
   },
   {
     "titre": "Manche mixte partie 1",
-    "sousTitre": "Le premier qui buzze a 5 secondes pour répondre à voix haute",
+    "sousTitre": "Buzzer ou réponse écrite : regarde le symbole à chaque question !",
     "theme": "battle",
-    "intro": "Troisième manche, on accélère : le buzzer ! Rap français, électro et gros tubes. Attention, un mauvais buzz coûte des points.",
+    "intro": "Troisième manche, on mélange tout ! Selon la question, vous buzzez ou vous tapez votre réponse : regardez bien le symbole à l'écran. Rap, électro, films et séries… Attention, un mauvais buzz coûte des points.",
     "items": [
       {
         "mode": "ecrit",
@@ -886,9 +886,9 @@ window.MANCHES = [
   },
   {
     "titre": "Manche mixte partie 2",
-    "sousTitre": "Tape l'artiste OU le titre",
+    "sousTitre": "Tape l'artiste OU le titre… et parfois, buzze !",
     "theme": "jungle",
-    "intro": "On entre dans la jungle ! Pas de propositions : vous tapez vous-mêmes l'artiste ou le titre.",
+    "intro": "On entre dans la jungle ! Pas de propositions : la plupart du temps vous tapez l'artiste ou le titre, mais certaines questions se jouent au buzzer. Regardez le symbole !",
     "items": [
       {
         "mode": "ecrit",
@@ -1092,7 +1092,7 @@ window.MANCHES = [
     "titre": "Images mystère",
     "sousTitre": "Pixelisée ou zoomée… l'image se dévoile petit à petit !",
     "theme": "mystere",
-    "intro": "Cinquième manche, place au mystère ! Les images se dévoilent petit à petit : plus vous trouvez tôt, plus vous marquez.",
+    "intro": "Cinquième manche, place au mystère ! Les images se dévoilent petit à petit : choisissez la bonne réponse, et plus vous trouvez tôt, plus vous marquez.",
     "items": [
       {
         "mode": "choix",
@@ -1262,9 +1262,9 @@ window.MANCHES = [
   },
   {
     "titre": "Quiz – estimation",
-    "sousTitre": "Questions et estimations",
+    "sousTitre": "Que des estimations : le plus proche gagne !",
     "theme": "nature",
-    "intro": "Dernière manche ! On part en balade dans la région : voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
+    "intro": "Dernière manche, que des estimations ! Pas besoin de la réponse exacte : le plus proche rafle les points. Voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
     "items": [
       {
         "mode": "estimation",
