@@ -1242,7 +1242,7 @@ window.MANCHES = [
       },
       {
         "mode": "buzzer",
-        "question": "Nouvelle question",
+        "question": "Qui-est-ce?",
         "choix": [
           "Réponse A",
           "Réponse B",
@@ -1369,6 +1369,11 @@ window.MANCHES = [
         "reponse": 77,
         "double": true
       }
-    ]
+    ],
+    "musiqueFond": {
+      "lien": "https://open.spotify.com/track/7zkA4TSmYO1Bko2PnFn0YB",
+      "artiste": "L.Dre",
+      "titre": "Steven Universe"
+    }
   }
 ];
