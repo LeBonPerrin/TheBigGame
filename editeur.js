@@ -169,6 +169,15 @@ function htmlPanneauEd() {
       ${champ('Durée (secondes)', 'cfg.musiqueClassement.duree', 'num')}
     </div>
     <button class="ed-play" data-e="ecoutemc">▶ Écouter</button> <button data-e="stop">⏹</button>
+    <h2>🏆 Musique du podium final</h2>
+    <p class="muted small">Jouée sur le podium à la fin de la partie (laisser vide = pas de musique).</p>
+    <div class="ed-grid">
+      ${champ('Artiste', 'cfg.musiqueFin.artiste')}
+      ${champ('Titre', 'cfg.musiqueFin.titre')}
+      ${champ('Lien ou ID Spotify', 'cfg.musiqueFin.lien')}
+      ${champ('Départ (min:s)', 'cfg.musiqueFin.debut')}
+    </div>
+    <button class="ed-play" data-e="ecoutemf">▶ Écouter</button> <button data-e="stop">⏹</button>
     <h2>🎰 Bonus du dernier</h2>
     <p class="muted small">Après chaque classement (sauf le dernier), le dernier lance une machine à sous et gagne un bonus : carapace, éclair, fusée, champignon, aimant ou poulpe.</p>
     <div class="ed-grid">${champ('Activer le bonus du dernier', 'cfg.bonus', 'boolDef')}</div>
@@ -476,6 +485,7 @@ async function clicEd(e) {
     case 'testson': if (ED.cfg.sonBonus) { VOIX.stop(); jouerAudio(ED.cfg.sonBonus, undefined, Number(ED.cfg.gainSonBonus) || 1); } return;
     case 'ecoutemr': { const mr = lire(a).musiqueReveal || {}; if (!mr.artiste && !mr.lien) { toast('Renseigne d\'abord un morceau'); return; } if (!SP.connecte()) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({ duree: 15 }, mr)); return; }
     case 'ecoutemb': { const mb = ED.cfg.musiqueBonus || {}; if (!SP.connecte() && !mb.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mb, { duree: 12 })); return; }
+    case 'ecoutemf': { const mf = ED.cfg.musiqueFin || {}; if (!SP.connecte() && !mf.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mf, { duree: 20 })); return; }
     case 'ecoutemc': { const mc = ED.cfg.musiqueClassement || {}; if (!SP.connecte() && !mc.fichier) { toast('Connecte d\'abord Spotify'); return; } MUSIC.start(Object.assign({}, mc, { duree: mc.duree || 20 })); return; }
     case 'radd': ED.cfg.regles.diapos.push({ emoji: '✨', titre: 'Nouvel écran', texte: '' }); break;
     case 'rdel': if (!confirm('Supprimer cet écran ?')) return; ED.cfg.regles.diapos.splice(+a, 1); break;

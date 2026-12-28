@@ -113,6 +113,12 @@ window.CONFIG = {
         "texte": "Première manche d'essai dans un instant…"
       }
     ]
+  },
+  "musiqueFin": {
+    "artiste": "Queen",
+    "titre": "We Are the Champions",
+    "lien": "https://open.spotify.com/track/0saBeiGcu2dECTvAknHPzL",
+    "debut": "0:57"
   }
 };
 

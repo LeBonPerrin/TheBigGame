@@ -851,6 +851,8 @@ function finPartie() {
   S.phase = 'fin'; setTheme('fete'); S.trophees = calculerTrophees().slice(0, 4);
   const c = classement();
   SFX.fanfare(); setTimeout(() => confetti(7000), 600);
+  const mf = CFG.musiqueFin; // musique du podium final
+  if (mf && (mf.lien || mf.artiste || mf.fichier)) setTimeout(() => { if (S.phase === 'fin') MUSIC.start(Object.assign({}, mf, { duree: mf.duree || 600 })); }, 1800);
   if (c[0]) VOIX.speak((CFG.conclusion || 'Bravo {gagnant} !').replace('{gagnant}', c[0].name), CFG.conclusionAudio);
   broadcast();
 }
@@ -1449,6 +1451,7 @@ async function ouvrirPrep() {
   }));
   if (ok(CFG.musiqueClassement)) L.push({ lab: '🏆 Classement', m: CFG.musiqueClassement });
   if (ok(CFG.musiqueBonus)) L.push({ lab: '🎰 Bonus', m: CFG.musiqueBonus });
+  if (ok(CFG.musiqueFin)) L.push({ lab: '🏆 Podium final', m: CFG.musiqueFin });
   ouvrirOverlay(`<h2>🎧 Vérification des musiques (${L.length})</h2>
     <p class="muted">Vérifie que chaque morceau est le bon et écoute le départ de l'extrait. Si la version est mauvaise, ajoute <code>lien: "…"</code> dans contenu.js.</p>
     <div class="prep">${L.map((x, k) => `<div class="prep-row"><span class="muted">${esc(x.lab)}</span>
