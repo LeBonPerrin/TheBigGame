@@ -553,8 +553,12 @@ body.phone[data-theme=battle],body.phone[data-theme=battle]::before,body.phone[d
 .ico-buzzer::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: .4em; background: #222; border-radius: .12em; }
 .ico-buzzer i { position: absolute; left: .18em; right: .18em; bottom: .32em; height: .8em; background: radial-gradient(circle at 35% 30%, #ff8a8a, #e02424 55%, #a00 100%); border-radius: .8em .8em .1em .1em; }
 .ph-center .badge-mode { font-size: 16px; }
-/* bouton plein écran (écran principal) */
-#b-fs { position: fixed; left: 10px; bottom: 10px; z-index: 9000; width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(0,0,0,.35); color: #fff; font-size: 22px; cursor: pointer; opacity: .55; transition: opacity .2s; }
-#b-fs:hover { opacity: 1; }
-#b-fs.on { opacity: .15; }
-#b-fs.on:hover { opacity: .9; }
+/* menu « ⋯ » de l'écran principal */
+#menu3 { position: fixed; top: 10px; right: 10px; z-index: 9500; }
+#b-menu3 { width: 42px; height: 42px; border-radius: 12px; border: 0; background: rgba(0,0,0,.4); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; opacity: .6; }
+#b-menu3:hover { opacity: 1; }
+#menu3 .m3-liste { position: absolute; right: 0; top: 48px; display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 12px; padding: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.4); min-width: 260px; }
+#menu3 .m3-liste.hidden { display: none; }
+#menu3 .m3-liste button { text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: #111; font-size: 16px; cursor: pointer; }
+#menu3 .m3-liste button:hover { background: #eef2f7; }
+body.panneau-ouvert #menu3 { right: calc(min(420px, 92vw) + 10px); }

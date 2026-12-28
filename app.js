@@ -91,12 +91,25 @@ function pleinEcran(forcer) {
     else if (!enPleinEcran()) { const r = (d.requestFullscreen || d.webkitRequestFullscreen); if (r) { const p = r.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { }); } }
   } catch (e) { }
 }
-function boutonPleinEcran() {
-  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) return;
-  const b = document.createElement('button'); b.id = 'b-fs'; b.title = 'Plein écran (touche F)'; b.textContent = '⛶';
-  b.onclick = () => pleinEcran(); document.body.appendChild(b);
-  const maj = () => b.classList.toggle('on', enPleinEcran());
-  document.addEventListener('fullscreenchange', maj); document.addEventListener('webkitfullscreenchange', maj);
+function boutonPleinEcran() { // menu « ⋯ » toujours visible en haut à droite de l'écran principal
+  const w = document.createElement('div'); w.id = 'menu3'; w.innerHTML = `<button id="b-menu3" title="Menu">⋯</button><div class="m3-liste hidden">
+    <button data-m3="panel">🎛️ Télécommande sur l'ordi</button>
+    <button data-m3="qradmin">📲 QR code de la télécommande</button>
+    <button data-m3="qr">📱 QR code invités à la télé</button>
+    <button data-m3="fs">⛶ Plein écran</button></div>`;
+  document.body.appendChild(w);
+  const liste = w.querySelector('.m3-liste');
+  w.addEventListener('click', e => {
+    e.stopPropagation();
+    if (e.target.id === 'b-menu3') { liste.classList.toggle('hidden'); return; }
+    const b = e.target.closest('[data-m3]'); if (!b) return; liste.classList.add('hidden');
+    const m = b.dataset.m3;
+    if (m === 'panel') { panelOpen = !panelOpen; renderPanneau(); }
+    else if (m === 'qradmin') actionHote({ dataset: { h: 'admin' } });
+    else if (m === 'qr') { if (['lobby', 'reprise'].includes(S.phase)) toast('Le QR code invités est déjà affiché sur l\'accueil'); else commande('qr'); }
+    else if (m === 'fs') pleinEcran();
+  });
+  document.addEventListener('click', () => liste.classList.add('hidden'));
 }
 function toast(msg, ms = 3500) {
   const t = $('#toast'); if (!t) return;
@@ -1418,6 +1431,7 @@ function brancherAdmin(el, envoyer) {
 }
 function renderPanneau() {
   let p = $('#panneau');
+  document.body.classList.toggle('panneau-ouvert', panelOpen);
   if (!panelOpen) { if (p) p.remove(); return; }
   if (!p) { p = document.createElement('div'); p.id = 'panneau'; p.className = 'panneau'; document.body.appendChild(p); brancherAdmin(p, commande); }
   p.innerHTML = `<button class="fermer" data-h="panel">✕</button>` + htmlAdmin(vueAdmin());
@@ -1475,7 +1489,7 @@ function actionHote(b) {
   else if (h === 'voix') { VOIX.pick(); VOIX.speak(CFG.accueil || 'Bonsoir et bienvenue !', null, null, true); toast('Voix : ' + (VOIX.voice ? VOIX.voice.name : 'par défaut') + ' — ' + VOIX.liste().length + ' voix françaises dispo', 6000); }
   else if (h === 'admin') {
     const url = baseUrl() + '?a=' + hostId + extraParams();
-    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p><p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p><p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement · Q = QR code</p>`);
+    ouvrirOverlay(`<h2>📱 Télécommande admin</h2><div class="qr qr-s">${qrSvg(url)}</div><p class="url">${esc(url)}</p>${['lobby', 'reprise', 'fin'].includes(S.phase) ? `<p>Code admin : <b>${esc(CFG.codeAdmin)}</b></p>` : '<p class="muted">Code admin : celui que tu connais (caché pendant la partie, les invités voient la télé)</p>'}<p class="muted">Raccourcis clavier sur le PC : Espace = suivant · J = juste · F = faux · R = relancer · ← précédente · → passer · P = panneau · C = classement · Q = QR code</p>`);
   }
   else if (h === 'salon') ouvrirSalon();
   else if (h === 'test') { if (S.test || joueurs().length === 0 || confirm('Ajouter 3 robots à la partie pour tester ?')) modeTest(!S.test); }
@@ -1516,7 +1530,6 @@ function initHote() {
   demarrerPeer();
   renderHote();
   boutonPleinEcran();
-  document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) pleinEcran(); });
   setInterval(boucleHote, 100);
   window.addEventListener('beforeunload', e => { if (S.phase !== 'lobby' && S.phase !== 'fin') { e.preventDefault(); e.returnValue = ''; } });
 }
