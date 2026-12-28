@@ -211,7 +211,7 @@ window.MANCHES = [
           "1974",
           "1979"
         ],
-        "reponse": 1
+        "reponse": 0
       },
       {
         "mode": "choix",
@@ -288,10 +288,10 @@ window.MANCHES = [
           "lien": "https://open.spotify.com/track/7p5Na4GvFzP6M7i1ti2YRJ"
         },
         "choix": [
-          "1981",
+          "1978",
+          "1982",
           "1986",
-          "1990",
-          "1994"
+          "1990"
         ],
         "reponse": 1,
         "double": true
@@ -324,10 +324,10 @@ window.MANCHES = [
           "lien": "https://open.spotify.com/track/4Lv1Xqqu5vvl3jjiyhGn4j"
         },
         "choix": [
-          "1988",
-          "1993",
-          "1997",
-          "2001"
+          "1981",
+          "1985",
+          "1989",
+          "1993"
         ],
         "reponse": 1
       },
@@ -466,7 +466,7 @@ window.MANCHES = [
           "Eye of the Taiger",
           "Eye of the Tiger"
         ],
-        "reponse": 1,
+        "reponse": 3,
         "musiqueReveal": {
           "artiste": "Survivor",
           "titre": "Eye of the Tiger",
@@ -661,7 +661,11 @@ window.MANCHES = [
           "debut": "0:19",
           "duree": 40
         },
-        "reponse": "Michel Sardou – Les lacs du Connemara"
+        "reponse": "Michel Sardou – Les lacs du Connemara",
+        "accepte": [
+          "sardou",
+          "connemara"
+        ]
       },
       {
         "mode": "ecrit",
@@ -1327,7 +1331,7 @@ window.MANCHES = [
           "Le Vacherin",
           "Le Maréchal"
         ],
-        "reponse": 2024
+        "reponse": 2022
       },
       {
         "mode": "estimation",
@@ -1345,7 +1349,7 @@ window.MANCHES = [
           "Le Weissenstein",
           "La Vue-des-Alpes"
         ],
-        "reponse": 1997
+        "reponse": 1999
       },
       {
         "mode": "estimation",
