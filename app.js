@@ -746,7 +746,7 @@ const BONUS = [
   { id: 'fusee', e: '🚀', nom: 'Fusée', desc: '+500 points direct !' },
   { id: 'champi', e: '🍄', nom: 'Champignon', desc: 'Tes points comptent double à la prochaine question !' },
   { id: 'aimant', e: '🧲', nom: 'Aimant', desc: 'Tu piques 300 points au joueur juste devant toi !' },
-  { id: 'poulpe', e: '🐙', nom: 'Poulpe', desc: 'Jet d\'encre ! Pendant la prochaine manche, l\'écran des autres est taché au début de chaque question.' }
+  { id: 'tornade', e: '🌪️', nom: 'Tornade', desc: 'Tout le monde mélangé : les scores sont redistribués au hasard !', cache: true }
 ];
 const BONUS_TOURNE = 12000; // durée du tirage (suspense)
 function bonusPossible() { return CFG.bonus !== false && S.mi + 1 < MANCHES.length && joueurs().length >= 2 && !(S.bonusHist || []).some(b => b.mi === S.mi + 1); }
@@ -763,17 +763,11 @@ function tirerBonus() {
   S.bonus.etat = 'tourne'; S.bonus.debut = Date.now();
   // chaque bonus ne sort qu'une fois dans la partie
   const sortis = (S.bonusHist || []).map(x => x.res);
-  // le poulpe ne sert que si la manche suivante est surtout en choix multiple :
-  // il est tiré au sort une seule fois parmi ces moments-là, et y tombe forcément
-  const avantChoix = i => { const n = MANCHES[i + 1]; return !!n && n.items.filter(x => x.mode === 'choix').length * 2 >= n.items.length; };
-  if (S.poulpeManche === undefined) {
-    const possibles = MANCHES.map((_, i) => i).filter(i => i >= S.mi && i + 1 < MANCHES.length && avantChoix(i));
-    S.poulpeManche = possibles.length ? possibles[Math.floor(Math.random() * possibles.length)] : -1;
-  }
+  // la tornade tombe d'office au tout premier tirage de la partie (après la manche 1), ensuite bonus normaux
   let res;
-  if (S.mi === S.poulpeManche && !sortis.includes('poulpe')) res = 'poulpe';
+  if (!sortis.length) res = 'tornade';
   else {
-    let dispo = BONUS.filter(x => x.id !== 'poulpe' && !sortis.includes(x.id)); if (!dispo.length) dispo = BONUS.filter(x => x.id !== 'poulpe');
+    let dispo = BONUS.filter(x => !x.cache && !sortis.includes(x.id)); if (!dispo.length) dispo = BONUS.filter(x => !x.cache);
     res = dispo[Math.floor(Math.random() * dispo.length)].id;
   }
   S.bonus.res = res;
@@ -794,7 +788,11 @@ function revelerBonus() {
     case 'fusee': ajoute(moi, 500); break;
     case 'champi': S.champi = moi.id; break;
     case 'aimant': { const i = c.findIndex(p => p.id === moi.id); const devant = c[i - 1]; if (devant) { ajoute(devant, -300); ajoute(moi, 300); } break; }
-    case 'poulpe': S.encre = { pid: moi.id, mi: S.mi + 1 }; break;
+    case 'tornade': { // redistribue les scores au hasard, personne ne garde le sien
+      const js = joueurs(), sc = js.map(p => p.score); let perm, essais = 0;
+      do { perm = sc.slice().sort(() => Math.random() - .5); essais++; } while (js.length > 1 && essais < 50 && perm.some((v, i) => v === sc[i] && sc.filter(x => x === v).length < js.length));
+      js.forEach((p, i) => ajoute(p, perm[i] - p.score)); break;
+    }
   }
   b.deltas = d; b.etat = 'fini';
   (S.bonusHist || (S.bonusHist = [])).push({ mi: S.mi + 1, res: b.res, name: moi.name });
@@ -819,7 +817,7 @@ function htmlBonus() {
       <h1 class="titre-jeu">🎰 Le bonus du dernier</h1>
       <div class="bonus-qui">${av(p, 'av-l')} <span class="bonus-nomj" style="--c:${p.color}">${esc(p.name)}</span> ${b.etat === 'attente' ? 'peut lancer la machine depuis son téléphone !' : 'tente sa chance…'}</div>
       <div class="machine machine-1 ${b.etat}"><div class="rouleau"><span id="rl0">❓</span></div></div>
-      <div class="bonus-liste">${BONUS.map(x => `<span title="${esc(x.desc)}">${x.e} ${esc(x.nom)}</span>`).join('')}</div>
+      <div class="bonus-liste">${BONUS.filter(x => !x.cache).map(x => `<span title="${esc(x.desc)}">${x.e} ${esc(x.nom)}</span>`).join('')}</div>
     </div>`;
 }
 function boucleBonus(now) {
