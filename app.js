@@ -82,6 +82,22 @@ function peerOpts() {
   const [host, port] = p.split(':');
   return { host, port: +port || 9000, path: '/', secure: false, debug: 1 };
 }
+/* ---------- plein écran du navigateur ---------- */
+const enPleinEcran = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function pleinEcran(forcer) {
+  try {
+    const d = document.documentElement;
+    if (enPleinEcran() && !forcer) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else if (!enPleinEcran()) { const r = (d.requestFullscreen || d.webkitRequestFullscreen); if (r) { const p = r.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { }); } }
+  } catch (e) { }
+}
+function boutonPleinEcran() {
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) return;
+  const b = document.createElement('button'); b.id = 'b-fs'; b.title = 'Plein écran (touche F)'; b.textContent = '⛶';
+  b.onclick = () => pleinEcran(); document.body.appendChild(b);
+  const maj = () => b.classList.toggle('on', enPleinEcran());
+  document.addEventListener('fullscreenchange', maj); document.addEventListener('webkitfullscreenchange', maj);
+}
 function toast(msg, ms = 3500) {
   const t = $('#toast'); if (!t) return;
   if ([...t.children].some(x => x.textContent === msg)) return;
@@ -1463,7 +1479,7 @@ function actionHote(b) {
   }
   else if (h === 'salon') ouvrirSalon();
   else if (h === 'test') { if (S.test || joueurs().length === 0 || confirm('Ajouter 3 robots à la partie pour tester ?')) modeTest(!S.test); }
-  else if (h === 'start') { $('#start') && $('#start').remove(); }
+  else if (h === 'start') { $('#start') && $('#start').remove(); pleinEcran(true); }
 }
 
 function initHote() {
@@ -1499,6 +1515,8 @@ function initHote() {
   SP.handleRedirect().then(() => { if (SP.connecte()) SP.initPlayer(); lastHostKey = ''; renderHote(); });
   demarrerPeer();
   renderHote();
+  boutonPleinEcran();
+  document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) pleinEcran(); });
   setInterval(boucleHote, 100);
   window.addEventListener('beforeunload', e => { if (S.phase !== 'lobby' && S.phase !== 'fin') { e.preventDefault(); e.returnValue = ''; } });
 }
@@ -1586,7 +1604,7 @@ function initJoueur() {
     if (a === 'join') {
       const n = ($('#nom').value || '').trim(); if (!n) { $('#nom').focus(); return; }
       monNom = n.slice(0, 16); LS.set('quizNom', monNom); rejoint = true; LS.set('quizRejoint', params.get('j')); gardeEcran();
-      envoyer({ t: 'join', pid, name: monNom, avatar: monAvatar || undefined }); vibrate(30); renderJoueur(true);
+      envoyer({ t: 'join', pid, name: monNom, avatar: monAvatar || undefined }); vibrate(30); pleinEcran(true); renderJoueur(true);
       if (!(C.conn && C.conn.open)) setStatut('Connexion à la partie… tu seras ajouté automatiquement');
     } else if (a === 'choix') { if (C.answered) return; C.answered = true; envoyer({ t: 'answer', v: +b.dataset.v }); vibrate(40); renderJoueur(true); }
     else if (a === 'texte') {
