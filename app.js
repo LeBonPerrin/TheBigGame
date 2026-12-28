@@ -542,6 +542,14 @@ function lancerQuestion() {
   S.startedAt = Date.now(); S.deadline = S.startedAt + S.T * 1000; S.phase = 'question';
   SFX.tone(1320, .35, 'square', .1);
   if (it.musique) MUSIC.start(Object.assign({}, it.musique, it.mode === 'buzzer' && !it.musique.duree ? { duree: S.T } : {}));
+  else { // musique d'ambiance de la manche (ex. images mystère) : reprend là où elle s'était arrêtée
+    const mf = manche() && manche().musiqueFond;
+    if (mf && (mf.lien || mf.artiste || mf.fichier)) {
+      S.fondMs = S.fondMs || {}; const deja = S.fondMs[S.mi] || 0;
+      const mi = S.mi; MUSIC.start(Object.assign({}, mf, { debut: String((parseTime(mf.debut) + deja) / 1000), duree: S.T + 1 }));
+      MUSIC._fondMi = mi;
+    }
+  }
   setTimeout(robotsJouent, 50);
   broadcast();
 }
@@ -559,7 +567,9 @@ function finQuestion() {
 }
 function reveler(buzzWinner) {
   const it = item();
+  const fond = !it.musique && MUSIC._fondMi === S.mi && MUSIC.cur;
   MUSIC.pause();
+  if (fond) { S.fondMs = S.fondMs || {}; S.fondMs[S.mi] = (S.fondMs[S.mi] || 0) + MUSIC.played; MUSIC._fondMi = null; }
   S.prev = Object.fromEntries(joueurs().map(p => [p.id, p.score]));
   const gains = {}, ok = {};
   if (it.mode === 'choix') {

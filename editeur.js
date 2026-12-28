@@ -255,6 +255,9 @@ function htmlPanneauEd() {
       <label class="ed-f"><span>Pause après cette manche (minutes, vide = aucune)</span><input type="number" min="0" max="30" data-f="m.${i}.pauseApres" data-t="num" value="${esc(m.pauseApres || '')}" placeholder="aucune"></label>
       <label class="ed-f"><span>Points</span><select data-f="m.${i}.multiplicateur" data-t="num" data-r="1">${[1, 2, 3].map(x => `<option value="${x}" ${(m.multiplicateur || 1) === x ? 'selected' : ''}>${x === 1 ? 'Normaux' : '×' + x}</option>`).join('')}</select></label>
     </div>
+    <details class="ed-mr" ${m.musiqueFond && (m.musiqueFond.artiste || m.musiqueFond.lien) ? 'open' : ''}><summary>🎶 Musique d'ambiance pendant les questions sans musique (ex. images, quiz)</summary>
+      <div class="ed-grid">${champ('Artiste', `m.${i}.musiqueFond.artiste`)}${champ('Titre', `m.${i}.musiqueFond.titre`)}${champ('Lien ou ID Spotify', `m.${i}.musiqueFond.lien`)}${champ('Départ (min:s)', `m.${i}.musiqueFond.debut`)}</div>
+      <p class="muted small">Elle joue pendant le chrono et reprend là où elle s'était arrêtée à la question suivante.</p></details>
     ${champ('Intro lue au début de la manche', `m.${i}.intro`, 'textarea')}
     ${htmlVoixRec(`m.${i}.introAudio`, 'Ma voix pour l\'intro')}
     ${htmlVoixRec(`m.${i}.jingleAudio`, 'Jingle spécial pour cette manche (facultatif)')}

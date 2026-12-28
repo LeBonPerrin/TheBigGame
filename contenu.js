@@ -1129,7 +1129,13 @@ window.MANCHES = [
         "reponse": 0,
         "double": true
       }
-    ]
+    ],
+    "musiqueFond": {
+      "artiste": "Henry Mancini",
+      "titre": "The Pink Panther Theme",
+      "lien": "https://open.spotify.com/track/0juPSJLFnLFim7BK6VzTes",
+      "debut": "0:00"
+    }
   },
   {
     "titre": "Quiz – La région et moi",
