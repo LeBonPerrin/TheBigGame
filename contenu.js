@@ -1054,7 +1054,7 @@ window.MANCHES = [
         "musique": {
           "artiste": "MAGIC SYSTEM",
           "titre": "1er Gaou",
-          "debut": "4:35",
+          "debut": "4:33",
           "lien": "https://open.spotify.com/track/5ohqZJp2b7HRQ6SWmxnXzU"
         },
         "reponse": "MAGIC SYSTEM – 1er Gaou",
@@ -1091,34 +1091,13 @@ window.MANCHES = [
     "intro": "Cinquième manche, place au mystère ! Les images se dévoilent petit à petit : plus vous trouvez tôt, plus vous marquez.",
     "items": [
       {
-        "mode": "ecrit",
-        "question": "Qu'est-ce que c'est ?",
-        "image": "images/exemple-pomme.svg",
-        "effet": "pixel",
-        "pixelDepart": 6,
-        "temps": 25,
-        "reponse": "Une pomme",
-        "accepte": [
-          "pomme"
-        ]
-      },
-      {
-        "mode": "buzzer",
-        "question": "Qu'est-ce que c'est ? Buzzez !",
-        "image": "images/exemple-pomme.svg",
-        "effet": "pixel",
-        "pixelDepart": 5,
-        "temps": 30,
-        "reponse": "Une pomme"
-      },
-      {
         "mode": "choix",
         "question": "Qu'est-ce que c'est ?",
         "image": "images/exemple-zoom.svg",
         "effet": "zoom",
         "zoomX": "72%",
         "zoomY": "44%",
-        "zoomDepart": 9,
+        "zoomDepart": 10,
         "temps": 25,
         "choix": [
           "Drapeau suisse",
@@ -1127,6 +1106,146 @@ window.MANCHES = [
           "Drapeau jurassien"
         ],
         "reponse": 0,
+        "double": false
+      },
+      {
+        "mode": "choix",
+        "question": "Qu'est-ce que c'est ?",
+        "choix": [
+          "jessy en mauvaise posture",
+          "Jessy complètement rond",
+          "Jessy à la forêt",
+          "jessy comme un poisson"
+        ],
+        "reponse": 0,
+        "image": "idb:img_b0pohx31",
+        "effet": "zoom",
+        "pixelDepart": 8,
+        "zoomX": "52%",
+        "zoomY": "54%",
+        "zoomDepart": 10,
+        "double": false
+      },
+      {
+        "mode": "choix",
+        "question": "Qu'est-ce que c'est ?",
+        "choix": [
+          "Leonardo di caprio",
+          "Leandro di Carpacio",
+          "Leonardinho di caprio",
+          "Leonardo di Carpacio"
+        ],
+        "reponse": 3,
+        "image": "idb:img_it5a54kt",
+        "effet": "zoom",
+        "pixelDepart": 8,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 10,
+        "double": false
+      },
+      {
+        "mode": "choix",
+        "question": "Qu'est-ce que c'est ?",
+        "choix": [
+          "4 enfants déscolarisés",
+          "3 jeunes et un joker",
+          "Zaugg, jessy, Ioan, Choparzinho",
+          "La réponse D"
+        ],
+        "reponse": 1,
+        "image": "idb:img_8egjr7j5",
+        "effet": "zoom",
+        "pixelDepart": 17,
+        "zoomX": "89%",
+        "zoomY": "53%",
+        "zoomDepart": 10
+      },
+      {
+        "mode": "choix",
+        "question": "Qu'est-ce que c'est ?",
+        "choix": [
+          "Alain Broquet",
+          "Le David Carnal",
+          "Trainte",
+          "Tristan Neukomm"
+        ],
+        "reponse": 3,
+        "image": "idb:img_isj86rwi",
+        "effet": "zoom",
+        "pixelDepart": 8,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 10,
+        "double": true
+      },
+      {
+        "mode": "choix",
+        "question": "Qui as pris la photo?",
+        "choix": [
+          "Yves",
+          "Lucas",
+          "Pierr-andré",
+          "Giancarlo"
+        ],
+        "reponse": 3,
+        "image": "idb:img_07l62flq",
+        "effet": "pixel",
+        "pixelDepart": 4,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 6
+      },
+      {
+        "mode": "choix",
+        "question": "Qu'est-ce que c'est ?",
+        "choix": [
+          "Pascal schaer SA",
+          "Electro Perin Sàrl",
+          "Electro Perrin SA",
+          "Electro Perrin Sàrl"
+        ],
+        "reponse": 3,
+        "image": "idb:img_2yru52z3",
+        "effet": "pixel",
+        "pixelDepart": 3,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 6
+      },
+      {
+        "mode": "choix",
+        "question": "De quel oncle s'agit-il (Leo si tu trouve tu gagne 500pts)",
+        "choix": [
+          "Jérôme",
+          "Habs",
+          "Philippe ",
+          "Jean-Luc"
+        ],
+        "reponse": 1,
+        "image": "idb:img_1cerjq0o",
+        "effet": "pixel",
+        "pixelDepart": 5,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 6
+      },
+      {
+        "mode": "buzzer",
+        "question": "Nouvelle question",
+        "choix": [
+          "Réponse A",
+          "Réponse B",
+          "Réponse C",
+          "Réponse D"
+        ],
+        "reponse": "Réponse A",
+        "image": "idb:img_k8copqkn",
+        "effet": "pixel",
+        "pixelDepart": 4,
+        "zoomX": "50%",
+        "zoomY": "50%",
+        "zoomDepart": 6,
         "double": true
       }
     ],
@@ -1138,7 +1257,7 @@ window.MANCHES = [
     }
   },
   {
-    "titre": "Quiz – La région et moi",
+    "titre": "Quiz – estimation",
     "sousTitre": "Questions et estimations",
     "theme": "nature",
     "intro": "Dernière manche ! On part en balade dans la région : voyons qui connaît vraiment le coin, et qui connaît vraiment Maël.",
@@ -1151,19 +1270,20 @@ window.MANCHES = [
         "temps": 25
       },
       {
-        "mode": "choix",
-        "question": "En quelle année le canton du Jura est-il entré en souveraineté ?",
+        "mode": "estimation",
+        "question": "Altitude du Chalet Perrin?",
         "choix": [
           "1974",
           "1979",
-          "1984",
+          "1220",
           "1991"
         ],
-        "reponse": 1
+        "reponse": 1220,
+        "unite": "m"
       },
       {
-        "mode": "choix",
-        "question": "Depuis le 1er janvier 2026, Moutier fait partie de quel canton ?",
+        "mode": "estimation",
+        "question": "Quand a été fondé electro perrin?",
         "choix": [
           "Berne",
           "Jura",
@@ -1173,38 +1293,41 @@ window.MANCHES = [
         "reponse": 1
       },
       {
-        "mode": "choix",
-        "question": "Près de quelle localité la Birse prend-elle sa source ?",
+        "mode": "estimation",
+        "question": "Quelle est la taille en km du bassin de la birse?",
         "choix": [
           "Moutier",
           "Delémont",
           "Tavannes",
           "Reconvilier"
         ],
-        "reponse": 2
+        "reponse": 74,
+        "unite": "km",
+        "double": true
       },
       {
-        "mode": "choix",
-        "question": "Dans quel cours d'eau la Birse se jette-t-elle ?",
+        "mode": "estimation",
+        "question": "Quel salaire annuel va toucher tristan en sortant de son diplôme d'avocat?",
         "choix": [
           "Le Rhin",
           "Le Doubs",
           "L'Aar",
           "Le Rhône"
         ],
-        "reponse": 0,
-        "double": true
+        "double": false,
+        "reponse": 195000,
+        "unite": "CHF"
       },
       {
-        "mode": "choix",
-        "question": "Quel fromage est né à l'abbaye de Bellelay ?",
+        "mode": "estimation",
+        "question": "en quelle année s'est éffondrée la tour de Moron?",
         "choix": [
           "Le Gruyère",
           "La Tête de Moine",
           "Le Vacherin",
           "Le Maréchal"
         ],
-        "reponse": 1
+        "reponse": 2024
       },
       {
         "mode": "estimation",
@@ -1214,37 +1337,26 @@ window.MANCHES = [
         "temps": 25
       },
       {
-        "mode": "choix",
-        "question": "Quel col près de Tavannes était traversé par une route romaine ?",
+        "mode": "estimation",
+        "question": "Depuis quand est diffusé l'animé one piece??",
         "choix": [
           "Les Rangiers",
           "Pierre-Pertuis",
           "Le Weissenstein",
           "La Vue-des-Alpes"
         ],
-        "reponse": 1
+        "reponse": 1997
       },
       {
-        "mode": "choix",
-        "question": "QUESTION PERSO À COMPLÉTER (ex. sur Maël)",
+        "mode": "estimation",
+        "question": "La différence entre l'âge a Elisabeth et Yves réunis et l'âge de Lulu et Maël Réunis",
         "choix": [
           "Réponse A",
           "Réponse B",
           "Réponse C",
           "Réponse D"
         ],
-        "reponse": 0
-      },
-      {
-        "mode": "choix",
-        "question": "QUESTION PERSO À COMPLÉTER — la dernière, doublée !",
-        "choix": [
-          "Réponse A",
-          "Réponse B",
-          "Réponse C",
-          "Réponse D"
-        ],
-        "reponse": 0,
+        "reponse": 77,
         "double": true
       }
     ]
