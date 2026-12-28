@@ -1287,14 +1287,14 @@ window.MANCHES = [
       },
       {
         "mode": "estimation",
-        "question": "Quand a été fondé electro perrin?",
+        "question": "En quelle année a été fondée Electro Perrin ?",
         "choix": [
           "Berne",
           "Jura",
           "Soleure",
           "Neuchâtel"
         ],
-        "reponse": 1
+        "reponse": 2000
       },
       {
         "mode": "estimation",
